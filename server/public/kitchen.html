@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kitchen Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#151412; --panel:#1F1D19; --line:#37332B; --ink:#F3EEE4; --muted:#9C9384;
+    --new:#4A8FD1; --prep:#E8A33D; --ready:#4CAF6D;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  header{display:flex;justify-content:space-between;align-items:center;padding:20px 30px;
+    border-bottom:1px solid var(--line);}
+  h1{font-family:'Sora',sans-serif;font-size:22px;margin:0;letter-spacing:.3px;}
+  .clock{color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .board{display:flex;gap:22px;padding:26px 30px;overflow-x:auto;}
+  .lane{flex:1;min-width:300px;}
+  .lane-title{font-family:'Sora',sans-serif;font-weight:700;font-size:13px;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .lane-title .count{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:2px 9px;font-size:12px;}
+  .ticket{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--new);
+    border-radius:14px;padding:18px;margin-bottom:16px;}
+  .ticket.prep{border-left-color:var(--prep);}
+  .ticket.ready{border-left-color:var(--ready);}
+  .ticket-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
+  .table-tag{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;}
+  .order-tag{color:var(--muted);font-size:12px;}
+  .items{list-style:none;margin:0 0 14px;padding:0;}
+  .items li{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;border-bottom:1px dashed var(--line);}
+  .items li:last-child{border-bottom:none;}
+  .elapsed{font-size:12px;color:var(--muted);margin-bottom:12px;}
+  .elapsed.warn{color:#E88686;font-weight:700;}
+  .actions{display:flex;gap:10px;}
+  .btn{flex:1;border:none;border-radius:10px;padding:11px 8px;font-weight:700;cursor:pointer;font-size:13px;
+    font-family:'Sora',sans-serif;}
+  .btn.accept{background:var(--new);color:#fff;}
+  .btn.ready{background:var(--ready);color:#0e2015;}
+  .btn.served{background:var(--panel);border:1px solid var(--line);color:var(--ink);}
+  .empty{color:var(--muted);font-size:14px;padding:20px;border:1px dashed var(--line);border-radius:14px;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍳 Kitchen Dashboard</h1>
+  <div style="text-align:right;">
+    <div class="clock" id="clock"></div>
+    <div class="clock" id="serverInfo" style="font-size:10px;opacity:.6;"></div>
+  </div>
+</header>
+<div class="board">
+  <div class="lane">
+    <div class="lane-title">New / Received <span class="count" id="cnt-received">0</span></div>
+    <div id="lane-received"></div>
+  </div>
+  <div class="lane">
+    <div class="lane-title">Preparing <span class="count" id="cnt-preparing">0</span></div>
+    <div id="lane-preparing"></div>
+  </div>
+  <div class="lane">
+    <div class="lane-title">Ready to Serve <span class="count" id="cnt-ready">0</span></div>
+    <div id="lane-ready"></div>
+  </div>
+</div>
+
+<script>
+function updateClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }
+setInterval(updateClock,1000); updateClock();
+
+function elapsedMin(ts){ return Math.floor((Date.now()-ts)/60000); }
+
+function ticketHTML(o, cls){
+  const mins = elapsedMin(o.placedAt);
+  const warn = mins >= 12 ? 'warn' : '';
+  const itemsHTML = o.items.map(it=>`<li><span>${it.name} × ${it.qty}</span><span class="mono">₹${it.price*it.qty}</span></li>`).join('');
+
+  let actions = '';
+  if(o.status === 'received'){
+    actions = `<button class="btn accept" onclick="setStatus(${o.tableId},${o.orderId},'preparing')">Accept</button>`;
+  } else if(o.status === 'preparing'){
+    actions = `<button class="btn ready" onclick="setStatus(${o.tableId},${o.orderId},'ready')">Mark Ready</button>`;
+  } else if(o.status === 'ready'){
+    actions = `<button class="btn served" onclick="setStatus(${o.tableId},${o.orderId},'served')">Mark Served</button>`;
+  }
+
+  return `<div class="ticket ${cls}">
+    <div class="ticket-head">
+      <div class="table-tag">TABLE ${o.tableId}</div>
+      <div class="order-tag mono">#${o.orderId}</div>
+    </div>
+    <div class="elapsed ${warn}">${mins} min ago</div>
+    <ul class="items">${itemsHTML}</ul>
+    <div class="actions">${actions}</div>
+  </div>`;
+}
+
+async function refresh(){
+  const res = await fetch('/api/kitchen/orders');
+  const orders = await res.json();
+
+  const received = orders.filter(o=>o.status==='received');
+  const preparing = orders.filter(o=>o.status==='preparing');
+  const ready = orders.filter(o=>o.status==='ready');
+
+  document.getElementById('cnt-received').textContent = received.length;
+  document.getElementById('cnt-preparing').textContent = preparing.length;
+  document.getElementById('cnt-ready').textContent = ready.length;
+
+  document.getElementById('lane-received').innerHTML = received.length
+    ? received.map(o=>ticketHTML(o,'')).join('') : '<div class="empty">No new orders</div>';
+  document.getElementById('lane-preparing').innerHTML = preparing.length
+    ? preparing.map(o=>ticketHTML(o,'prep')).join('') : '<div class="empty">Nothing cooking</div>';
+  document.getElementById('lane-ready').innerHTML = ready.length
+    ? ready.map(o=>ticketHTML(o,'ready')).join('') : '<div class="empty">Nothing waiting</div>';
+}
+
+async function setStatus(tableId, orderId, status){
+  await fetch(`/api/kitchen/table/${tableId}/status`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({status, orderId})
+  });
+  refresh();
+}
+
+fetch('/api/server-info').then(r=>r.json()).then(i=>{
+  document.getElementById('serverInfo').textContent = `server ${i.ip}:${i.port}`;
+}).catch(()=>{});
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

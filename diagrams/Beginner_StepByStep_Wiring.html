@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Smart Table Hub — Wiring Diagram (Clear)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0F0F0E;--panel:#1B1916;--line:#3a352c;--ink:#F3EEE4;--muted:#a89d8a;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;padding:26px;}
+  h1{font-family:'Sora',sans-serif;margin:0 0 4px;font-size:22px;}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:13.5px;}
+  .wrap{background:#141311;border:1px solid var(--line);border-radius:16px;padding:14px;overflow-x:auto;}
+  svg{width:100%;min-width:1100px;height:auto;display:block;}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:#cfc7b8;}
+  .legend div{display:flex;align-items:center;gap:7px;}
+  .swatch{width:24px;height:4px;border-radius:2px;}
+  .note{margin-top:16px;background:#1F1D19;border:1px solid var(--line);border-radius:12px;padding:15px 17px;
+    font-size:13px;line-height:1.65;color:#d8d0c0;}
+  .note b{color:#E8A33D;}
+  .note ul{margin:6px 0 0;padding-left:20px;}
+  code{font-family:'JetBrains Mono',monospace;background:#2B271F;padding:1px 6px;border-radius:5px;font-size:12px;}
+  /* Halo behind every SVG label so text stays readable no matter what wire
+     or shape passes behind it — this is the fix for overlapping text. */
+  svg text{paint-order:stroke fill;stroke:#141311;stroke-width:6px;stroke-linejoin:round;}
+</style>
+</head>
+<body>
+<h1>Smart Table Hub — Wiring Diagram</h1>
+<p class="sub">Every wire runs in straight horizontal/vertical segments only — follow any colored line from its pin dot to see exactly where it goes.</p>
+
+<div class="note" style="border-color:#d13b3b;background:#241615;margin-bottom:18px;">
+  <b style="color:#ff8f80;">⚠️ Important — read this before touching anything:</b>
+  If you built or checked your wiring against any other picture/diagram (e.g. a Fritzing image you found or generated separately),
+  <b>ignore it if it disagrees with this page.</b> This diagram is generated directly from the exact
+  <code>smart_table_hub.ino</code> file in your package — the pin numbers below are the ONLY ones that will actually work,
+  because they're what the code checks. In particular: <b>TRIG is GPIO5</b> and <b>ECHO (through the divider) is GPIO18</b> —
+  double-check this if you've seen a picture showing it the other way around. Wiring it backwards won't damage
+  anything (the divider still protects the pin either way), it just won't read distances correctly until fixed.
+</div>
+
+<div class="note" style="margin-bottom:18px;">
+  <b style="color:#E8A33D;">Recommended build order (do it in this sequence):</b>
+  <ol style="margin:8px 0 0; padding-left:22px; line-height:1.8;">
+    <li><b>Power OFF / unplugged</b> for all of the steps below. Only plug in power at the very end, after double-checking everything.</li>
+    <li>Place the ESP32 on your breadboard so its two pin rows straddle the center gutter (this is what your reference photo already shows correctly).</li>
+    <li>Build the <b>ECHO voltage divider</b> first, before wiring anything else: two resistors in series (1kΩ then 2.2kΩ) between ECHO and GND, with the ESP32 wire tapped from the <i>junction</i> between them. This step is why your photo's math note "5V × 2.2k/(1k+2.2k) = 3.44V" exists — that's the exact same divider, just double-check which GPIO the divider's output wire actually lands on (GPIO18, not GPIO5).</li>
+    <li>Wire the <b>HC-SR04</b>: VCC→5V rail, GND→common ground, TRIG→GPIO5 (direct wire, no divider needed on this one), ECHO→divider→GPIO18.</li>
+    <li>Wire the <b>PIR sensor</b>: VCC→5V rail, GND→common ground, OUT→GPIO19.</li>
+    <li>Wire the <b>ULN2003 driver</b>: IN1→GPIO25, IN2→GPIO26, IN3→GPIO27, IN4→GPIO14. Board's own VCC/GND→5V rail/common ground. Plug the 28BYJ-48's white connector into the driver board.</li>
+    <li>Wire the <b>WS2812 LED ring</b>: DIN→GPIO4, 5V→5V rail, GND→common ground.</li>
+    <li>Connect the <b>5V/2A power supply</b> to the shared 5V rail and common ground rail — this feeds the ESP32's 5V/VIN pin, the LED ring, and the stepper driver directly, not through the ESP32's onboard regulator.</li>
+    <li><b>Before powering on:</b> use a multimeter on continuity mode to confirm every single GND pin (ESP32, HC-SR04, PIR, ULN2003, LED ring, power supply) reads connected to every other GND pin. This one check catches almost every "it doesn't turn on" or "it resets randomly" problem.</li>
+    <li>Power on. Open the Arduino IDE's Serial Monitor (115200 baud) — you should see "Connecting to Wi-Fi..." and then "Connected. IP: ...". If you see nothing, unplug immediately and recheck power wiring before trying again.</li>
+  </ol>
+</div>
+
+<div class="wrap">
+<svg viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="760" fill="#141311"/>
+
+  <!-- ===================== POWER SUPPLY (top center) ===================== -->
+  <rect x="500" y="34" width="200" height="80" rx="10" fill="#241a19" stroke="#c9564a" stroke-width="2"/>
+  <text x="600" y="62" text-anchor="middle" fill="#ffb3a8" font-family="Sora" font-weight="800" font-size="15">5V / 2A POWER SUPPLY</text>
+  <text x="600" y="80" text-anchor="middle" fill="#e0a89f" font-size="11">Wall adapter, output side</text>
+  <circle cx="545" cy="114" r="4" fill="#e8635a"/><text x="545" y="130" text-anchor="middle" fill="#e8635a" font-size="10">+5V OUT</text>
+  <circle cx="655" cy="114" r="4" fill="#a89d8a"/><text x="655" y="130" text-anchor="middle" fill="#a89d8a" font-size="10">GND</text>
+
+  <!-- Power rails: vertical bus down the left and right edges -->
+  <!-- LEFT rail -->
+  <line x1="80" y1="114" x2="80" y2="700" stroke="#e8635a" stroke-width="3"/>
+  <line x1="110" y1="114" x2="110" y2="700" stroke="#7a7469" stroke-width="3"/>
+  <path d="M 545 114 L 545 140 L 80 140" fill="none" stroke="#e8635a" stroke-width="3"/>
+  <path d="M 655 114 L 655 155 L 110 155" fill="none" stroke="#7a7469" stroke-width="3"/>
+  <text x="60" y="180" fill="#e8635a" font-size="11" font-family="JetBrains Mono" transform="rotate(-90 60 180)">+5V RAIL</text>
+  <text x="130" y="180" fill="#7a7469" font-size="11" font-family="JetBrains Mono" transform="rotate(-90 130 180)">GND RAIL</text>
+
+  <!-- RIGHT rail -->
+  <line x1="1120" y1="114" x2="1120" y2="700" stroke="#e8635a" stroke-width="3"/>
+  <line x1="1090" y1="114" x2="1090" y2="700" stroke="#7a7469" stroke-width="3"/>
+  <path d="M 655 114 L 655 100 L 1120 100 L 1120 114" fill="none" stroke="#e8635a" stroke-width="3"/>
+  <path d="M 545 114 L 545 90 L 1090 90 L 1090 114" fill="none" stroke="#7a7469" stroke-width="3"/>
+
+  <!-- ===================== ESP32 (center) ===================== -->
+  <rect x="500" y="260" width="200" height="300" rx="14" fill="#232019" stroke="#5b5040" stroke-width="2.5"/>
+  <text x="600" y="292" text-anchor="middle" fill="#F3EEE4" font-family="Sora" font-weight="800" font-size="18">ESP32</text>
+  <text x="600" y="308" text-anchor="middle" fill="#9C9384" font-size="10">DEV BOARD</text>
+  <rect x="565" y="330" width="70" height="130" rx="6" fill="#141210" stroke="#5b5040"/>
+  <text x="600" y="398" text-anchor="middle" fill="#4a4335" font-size="9" transform="rotate(-90 600 398)">WROOM-32</text>
+
+  <!-- ESP32 left pins -->
+  <g font-family="JetBrains Mono" font-size="11">
+    <circle cx="500" cy="330" r="4" fill="#9fd6ff"/><text x="492" y="322" text-anchor="end" fill="#9fd6ff">GPIO5 · TRIG</text>
+    <circle cx="500" cy="370" r="4" fill="#ffd39f"/><text x="492" y="360" text-anchor="end" fill="#ffd39f">GPIO18 · ECHO</text>
+    <circle cx="500" cy="450" r="4" fill="#a8e6a1"/><text x="492" y="440" text-anchor="end" fill="#a8e6a1">GPIO25 · IN1</text>
+    <circle cx="500" cy="480" r="4" fill="#a8e6a1"/><text x="492" y="470" text-anchor="end" fill="#a8e6a1">GPIO26 · IN2</text>
+    <circle cx="500" cy="510" r="4" fill="#a8e6a1"/><text x="492" y="500" text-anchor="end" fill="#a8e6a1">GPIO27 · IN3</text>
+    <circle cx="500" cy="540" r="4" fill="#a8e6a1"/><text x="492" y="530" text-anchor="end" fill="#a8e6a1">GPIO14 · IN4</text>
+  </g>
+  <!-- ESP32 right pins -->
+  <g font-family="JetBrains Mono" font-size="11">
+    <circle cx="700" cy="330" r="4" fill="#c9a7ff"/><text x="708" y="322" fill="#c9a7ff">GPIO19 · PIR OUT</text>
+    <circle cx="700" cy="410" r="4" fill="#ffe27a"/><text x="708" y="402" fill="#ffe27a">GPIO4 · LED DIN</text>
+    <circle cx="700" cy="490" r="4" fill="#e8635a"/><text x="708" y="482" fill="#e8635a">5V / VIN</text>
+    <circle cx="700" cy="520" r="4" fill="#a89d8a"/><text x="708" y="512" fill="#a89d8a">GND</text>
+  </g>
+  <!-- ESP32 power taps from rails -->
+  <path d="M 80 490 L 700 490" fill="none" stroke="#e8635a" stroke-width="2" stroke-dasharray="1 0" opacity="0.0"/>
+  <path d="M 1120 490 L 700 490" fill="none" stroke="#e8635a" stroke-width="2.5"/>
+  <path d="M 1090 520 L 700 520" fill="none" stroke="#7a7469" stroke-width="2.5"/>
+
+  <!-- ===================== HC-SR04 (top-left) ===================== -->
+  <rect x="70" y="150" width="220" height="90" rx="12" fill="#1a2530" stroke="#5c86a8" stroke-width="2"/>
+  <text x="180" y="176" text-anchor="middle" fill="#F3EEE4" font-family="Sora" font-weight="700" font-size="15">HC-SR04</text>
+  <text x="180" y="192" text-anchor="middle" fill="#9fb8cc" font-size="10">Ultrasonic Distance Sensor</text>
+  <circle cx="130" cy="216" r="12" fill="#0e1620" stroke="#5c86a8"/><circle cx="230" cy="216" r="12" fill="#0e1620" stroke="#5c86a8"/>
+  <g font-family="JetBrains Mono" font-size="9" fill="#5c86a8" text-anchor="middle">
+    <text x="130" y="219">TX</text><text x="230" y="219">RX</text>
+  </g>
+  <circle cx="290" cy="170" r="4" fill="#e8635a"/><text x="298" y="173" fill="#e8635a" font-size="10" font-family="JetBrains Mono">VCC 5V</text>
+  <circle cx="290" cy="230" r="4" fill="#a89d8a"/><text x="298" y="233" fill="#a89d8a" font-size="10" font-family="JetBrains Mono">GND</text>
+  <circle cx="290" cy="190" r="4" fill="#9fd6ff"/><text x="298" y="193" fill="#9fd6ff" font-size="10" font-family="JetBrains Mono">TRIG</text>
+  <circle cx="290" cy="210" r="4" fill="#ffd39f"/><text x="298" y="213" fill="#ffd39f" font-size="10" font-family="JetBrains Mono">ECHO</text>
+
+  <!-- HC-SR04 wires -->
+  <path d="M 294 190 L 400 190 L 400 330 L 500 330" fill="none" stroke="#9fd6ff" stroke-width="2.5"/>
+  <path d="M 294 210 L 420 210 L 420 370 L 500 370" fill="none" stroke="#ffd39f" stroke-width="2.5"/>
+  <rect x="405" y="355" width="120" height="30" rx="6" fill="#2a2318" stroke="#ffd39f"/>
+  <text x="465" y="374" text-anchor="middle" fill="#ffd39f" font-size="10" font-family="JetBrains Mono">1k/2k DIVIDER</text>
+  <path d="M 294 170 L 80 170 L 80 140" fill="none" stroke="#e8635a" stroke-width="2.5"/>
+  <path d="M 294 230 L 110 230 L 110 155" fill="none" stroke="#7a7469" stroke-width="2.5"/>
+
+  <!-- ===================== PIR (top-right) ===================== -->
+  <rect x="910" y="150" width="220" height="90" rx="12" fill="#231a2f" stroke="#8a5cb0" stroke-width="2"/>
+  <text x="1020" y="176" text-anchor="middle" fill="#F3EEE4" font-family="Sora" font-weight="700" font-size="15">PIR MOTION SENSOR</text>
+  <text x="1020" y="192" text-anchor="middle" fill="#c2a0da" font-size="10">HC-SR501 (or similar)</text>
+  <circle cx="1020" cy="216" r="16" fill="#100a17" stroke="#8a5cb0"/>
+  <circle cx="910" cy="170" r="4" fill="#c9a7ff"/><text x="902" y="173" text-anchor="end" fill="#c9a7ff" font-size="10" font-family="JetBrains Mono">OUT</text>
+  <circle cx="910" cy="195" r="4" fill="#e8635a"/><text x="902" y="198" text-anchor="end" fill="#e8635a" font-size="10" font-family="JetBrains Mono">VCC 5V</text>
+  <circle cx="910" cy="220" r="4" fill="#a89d8a"/><text x="902" y="223" text-anchor="end" fill="#a89d8a" font-size="10" font-family="JetBrains Mono">GND</text>
+
+  <path d="M 906 170 L 780 170 L 780 330 L 700 330" fill="none" stroke="#c9a7ff" stroke-width="2.5"/>
+  <path d="M 906 195 L 1120 195 L 1120 114" fill="none" stroke="#e8635a" stroke-width="2.5"/>
+  <path d="M 906 220 L 1090 220 L 1090 114" fill="none" stroke="#7a7469" stroke-width="2.5"/>
+
+  <!-- ===================== ULN2003 + Stepper (bottom-left) ===================== -->
+  <rect x="70" y="560" width="260" height="130" rx="12" fill="#1a2a1f" stroke="#5cae7a" stroke-width="2"/>
+  <text x="200" y="586" text-anchor="middle" fill="#F3EEE4" font-family="Sora" font-weight="700" font-size="15">ULN2003 DRIVER + 28BYJ-48 STEPPER</text>
+  <rect x="90" y="600" width="26" height="16" fill="#0e1a12" stroke="#5cae7a"/>
+  <rect x="122" y="600" width="26" height="16" fill="#0e1a12" stroke="#5cae7a"/>
+  <rect x="154" y="600" width="26" height="16" fill="#0e1a12" stroke="#5cae7a"/>
+  <rect x="186" y="600" width="26" height="16" fill="#0e1a12" stroke="#5cae7a"/>
+  <text x="103" y="632" text-anchor="middle" fill="#9adcb0" font-size="9" font-family="JetBrains Mono">IN1</text>
+  <text x="135" y="632" text-anchor="middle" fill="#9adcb0" font-size="9" font-family="JetBrains Mono">IN2</text>
+  <text x="167" y="632" text-anchor="middle" fill="#9adcb0" font-size="9" font-family="JetBrains Mono">IN3</text>
+  <text x="199" y="632" text-anchor="middle" fill="#9adcb0" font-size="9" font-family="JetBrains Mono">IN4</text>
+  <circle cx="280" cy="655" r="22" fill="#0e1a12" stroke="#5cae7a" stroke-width="2"/>
+  <text x="280" y="659" text-anchor="middle" fill="#5cae7a" font-size="8" font-family="JetBrains Mono">MOTOR</text>
+  <circle cx="330" cy="580" r="4" fill="#e8635a"/><text x="338" y="583" fill="#e8635a" font-size="10" font-family="JetBrains Mono">5V (motor)</text>
+  <circle cx="330" cy="670" r="4" fill="#a89d8a"/><text x="338" y="673" fill="#a89d8a" font-size="10" font-family="JetBrains Mono">GND</text>
+
+  <path d="M 103 596 L 103 450 L 500 450" fill="none" stroke="#a8e6a1" stroke-width="2.5"/>
+  <path d="M 135 596 L 135 480 L 500 480" fill="none" stroke="#a8e6a1" stroke-width="2.5"/>
+  <path d="M 167 596 L 167 510 L 500 510" fill="none" stroke="#a8e6a1" stroke-width="2.5"/>
+  <path d="M 199 596 L 199 540 L 500 540" fill="none" stroke="#a8e6a1" stroke-width="2.5"/>
+  <path d="M 334 580 L 80 580 L 80 700" fill="none" stroke="#e8635a" stroke-width="2.5"/>
+  <path d="M 334 670 L 110 670 L 110 700" fill="none" stroke="#7a7469" stroke-width="2.5"/>
+
+  <!-- ===================== LED Ring (bottom-right) ===================== -->
+  <rect x="870" y="560" width="260" height="130" rx="12" fill="#2a2418" stroke="#c99a3f" stroke-width="2"/>
+  <text x="1000" y="586" text-anchor="middle" fill="#F3EEE4" font-family="Sora" font-weight="700" font-size="15">WS2812 LED RING</text>
+  <text x="1000" y="602" text-anchor="middle" fill="#e0c48a" font-size="10">16 × addressable RGB LEDs</text>
+  <circle cx="1000" cy="645" r="34" fill="none" stroke="#c99a3f" stroke-width="7"/>
+  <circle cx="1000" cy="645" r="34" fill="none" stroke="#ffe27a" stroke-width="2" stroke-dasharray="4 6"/>
+  <circle cx="890" cy="590" r="4" fill="#ffe27a"/><text x="882" y="593" text-anchor="end" fill="#ffe27a" font-size="10" font-family="JetBrains Mono">DIN</text>
+  <circle cx="890" cy="615" r="4" fill="#e8635a"/><text x="882" y="618" text-anchor="end" fill="#e8635a" font-size="10" font-family="JetBrains Mono">5V</text>
+  <circle cx="890" cy="640" r="4" fill="#a89d8a"/><text x="882" y="643" text-anchor="end" fill="#a89d8a" font-size="10" font-family="JetBrains Mono">GND</text>
+
+  <path d="M 886 590 L 760 590 L 760 410 L 700 410" fill="none" stroke="#ffe27a" stroke-width="2.5"/>
+  <path d="M 886 615 L 1120 615 L 1120 700" fill="none" stroke="#e8635a" stroke-width="2.5"/>
+  <path d="M 886 640 L 1090 640 L 1090 700" fill="none" stroke="#7a7469" stroke-width="2.5"/>
+
+  <!-- common ground note -->
+  <text x="600" y="730" text-anchor="middle" fill="#7a7469" font-size="12" font-family="JetBrains Mono">
+    All GND pins share the two GND rails shown above — one continuous ground for the whole circuit.
+  </text>
+</svg>
+</div>
+
+<div class="legend">
+  <div><span class="swatch" style="background:#9fd6ff"></span> TRIG signal</div>
+  <div><span class="swatch" style="background:#ffd39f"></span> ECHO signal (via divider)</div>
+  <div><span class="swatch" style="background:#c9a7ff"></span> PIR output</div>
+  <div><span class="swatch" style="background:#a8e6a1"></span> Stepper control (IN1–IN4)</div>
+  <div><span class="swatch" style="background:#ffe27a"></span> LED data (DIN)</div>
+  <div><span class="swatch" style="background:#e8635a"></span> +5V power</div>
+  <div><span class="swatch" style="background:#7a7469"></span> Ground</div>
+</div>
+
+<div class="note">
+  <b>How to read this diagram:</b> the ESP32 sits in the middle. Every colored wire starts at a small dot (a pin)
+  and only ever runs straight left/right or up/down until it reaches its matching dot on another part — there
+  are no diagonal or crossing "mystery" lines. Power comes from the 5V supply at the top, travels down the
+  <b>red (+5V)</b> and <b>gray (GND)</b> rails on the far left and far right edges, and every part taps into
+  whichever rail is nearest to it.
+  <ul>
+    <li>HC-SR04's <code>ECHO</code> wire passes through a <b>1kΩ/2kΩ voltage divider box</b> before reaching the ESP32 — this sensor outputs 5V but the ESP32's pins only accept 3.3V, so skipping this step can damage the board.</li>
+    <li>The stepper motor and LED ring draw their power straight from the 5V rail, <b>not</b> from the ESP32's own 5V pin — the board can't supply enough current for both and will reset/brown out if you try.</li>
+    <li>Keep the HC-SR04's wiring short and away from the stepper motor's wires — motors create electrical noise that can give false distance readings.</li>
+  </ul>
+</div>
+</body>
+</html>

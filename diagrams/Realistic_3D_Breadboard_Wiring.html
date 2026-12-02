@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Table Hub — Realistic 3D Breadboard Wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#171512;color:#F3EEE4;font-family:'Inter',sans-serif;overflow:hidden;}
+  #scene{position:absolute;inset:0;}
+  #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;color:#9C9384;font-size:13px;z-index:50;text-align:center;padding:20px;}
+  .hud{position:absolute;top:22px;left:26px;max-width:330px;}
+  .hud h1{font-family:'Sora',sans-serif;font-size:19px;margin:0 0 4px;}
+  .hud p{margin:0;color:#9C9384;font-size:12.5px;line-height:1.5;}
+  .badge{display:inline-block;margin-top:8px;background:#2a2118;border:1px solid #6b5230;color:#E8A33D;
+    font-family:'JetBrains Mono',monospace;font-size:10px;padding:4px 9px;border-radius:999px;}
+  .label{position:absolute;pointer-events:none;white-space:nowrap;
+    background:rgba(20,19,17,.94);border:1px solid #4a4335;border-radius:8px;padding:5px 10px;
+    font-size:11px;color:#F3EEE4;font-weight:500;opacity:0;transition:opacity .25s;transform:translate(-50%,-50%);}
+  .label.show{opacity:1;}
+  .leader{position:absolute;pointer-events:none;height:1.5px;background:#4a4335;transform-origin:0 50%;opacity:0;transition:opacity .25s;}
+  .leader.show{opacity:1;}
+  .panel{position:absolute;bottom:22px;left:26px;background:rgba(20,19,17,.94);border:1px solid #37332B;
+    border-radius:14px;padding:14px 16px;max-width:300px;}
+  .panel-title{font-family:'Sora',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+    color:#9C9384;margin-bottom:10px;}
+  .row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cfc7b8;margin-bottom:6px;}
+  .sw{width:14px;height:4px;border-radius:2px;flex-shrink:0;}
+  .toggle-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .toggle-row button{background:#242019;border:1px solid #37332B;color:#e5ded0;font-size:11px;
+    padding:6px 10px;border-radius:8px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .toggle-row button.on{border-color:#E8A33D;color:#E8A33D;}
+  .hint{position:absolute;bottom:22px;right:26px;color:#5a5448;font-size:11px;font-family:'JetBrains Mono',monospace;text-align:right;}
+</style>
+</head>
+<body>
+<div id="loading">LOADING 3D SCENE…</div>
+<div id="scene"></div>
+<div id="labelLayer"></div>
+
+<div class="hud">
+  <h1>Realistic Breadboard Wiring — 3D</h1>
+  <p>Exact components from your firmware, sitting flat on a breadboard — every wire color matches the pin it actually connects to.</p>
+  <div class="badge">TRIG=GPIO5 · ECHO=GPIO18 · PIR=GPIO19 · LED=GPIO4</div>
+</div>
+<div class="hint">three.js r128 · drag to orbit, scroll to zoom</div>
+
+<div class="panel">
+  <div class="panel-title">Wire → GPIO map</div>
+  <div class="row"><span class="sw" style="background:#5aa8ff"></span> TRIG → GPIO5</div>
+  <div class="row"><span class="sw" style="background:#ffb43f"></span> ECHO (before divider)</div>
+  <div class="row"><span class="sw" style="background:#ffd39f"></span> ECHO node → GPIO18 (after divider)</div>
+  <div class="row"><span class="sw" style="background:#c9a7ff"></span> PIR OUT → GPIO19</div>
+  <div class="row"><span class="sw" style="background:#a8e6a1"></span> Stepper IN1–IN4 → GPIO25/26/27/14</div>
+  <div class="row"><span class="sw" style="background:#ffe27a"></span> LED DIN → GPIO4</div>
+  <div class="row"><span class="sw" style="background:#e8635a"></span> +5V rail</div>
+  <div class="row"><span class="sw" style="background:#8a8378"></span> GND rail</div>
+  <div class="toggle-row">
+    <button id="btnLabels" class="on" onclick="toggleLabels()">Labels: On</button>
+    <button id="btnSweep" class="on" onclick="toggleSweep()">Sweep: On</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+window.addEventListener('load', init);
+
+function init(){
+  if(typeof THREE === 'undefined'){
+    document.getElementById('loading').textContent = 'Could not load three.js — check your internet connection and reopen this file.';
+    return;
+  }
+  document.getElementById('loading').style.display = 'none';
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x171512);
+
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(1.9, 1.7, 2.3);
+
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled = true;
+  document.getElementById('scene').appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0.05, 0.05, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 0.7;
+  controls.maxDistance = 6;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const key = new THREE.DirectionalLight(0xfff2df, 1.1);
+  key.position.set(2,3,2); key.castShadow = true;
+  key.shadow.mapSize.set(2048,2048);
+  scene.add(key);
+  const fillLight = new THREE.PointLight(0xffb066, 0.3, 8);
+  fillLight.position.set(-1.5,1.5,-1.5); scene.add(fillLight);
+
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(6,6),
+    new THREE.MeshStandardMaterial({color:0x2a2420, roughness:0.85}));
+  table.rotation.x = -Math.PI/2;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  function wireTube(points, color, radius){
+    const curve = new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+    const geo = new THREE.TubeGeometry(curve, 24, radius||0.0035, 6, false);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color, roughness:0.5}));
+    mesh.castShadow = true;
+    return mesh;
+  }
+
+  // =====================================================================
+  // BREADBOARD
+  // =====================================================================
+  const bbGroup = new THREE.Group();
+  bbGroup.position.set(-0.05, 0, 0.05);
+  scene.add(bbGroup);
+
+  const bbCanvas = document.createElement('canvas'); bbCanvas.width=800; bbCanvas.height=260;
+  const bctx = bbCanvas.getContext('2d');
+  bctx.fillStyle = '#efe9da'; bctx.fillRect(0,0,800,260);
+  bctx.fillStyle = '#c23b3b'; bctx.fillRect(0,14,800,4);
+  bctx.fillStyle = '#3b6bc2'; bctx.fillRect(0,26,800,4);
+  bctx.fillStyle = '#3b6bc2'; bctx.fillRect(0,226,800,4);
+  bctx.fillStyle = '#c23b3b'; bctx.fillRect(0,238,800,4);
+  bctx.fillStyle = '#b9ad92';
+  for(let x=24;x<776;x+=9){
+    for(let y=46;y<214;y+=9){
+      if(y>122 && y<138) continue;
+      bctx.beginPath(); bctx.arc(x,y,1.3,0,Math.PI*2); bctx.fill();
+    }
+  }
+  const bbTex = new THREE.CanvasTexture(bbCanvas);
+  const breadboard = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.012,0.3),
+    new THREE.MeshStandardMaterial({map:bbTex, roughness:0.7}));
+  breadboard.position.y = 0.006;
+  breadboard.receiveShadow = true; breadboard.castShadow = true;
+  bbGroup.add(breadboard);
+
+  // ---- ESP32 dev board plugged into the left end ----
+  const espGroup = new THREE.Group();
+  espGroup.position.set(-0.36, 0.012, 0);
+  bbGroup.add(espGroup);
+  const espPcb = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.014,0.13),
+    new THREE.MeshStandardMaterial({color:0x1c3a2e, roughness:0.5}));
+  espPcb.position.y = 0.007;
+  espPcb.castShadow = true;
+  espGroup.add(espPcb);
+  const espChip = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.012,0.09),
+    new THREE.MeshStandardMaterial({color:0x8c8c8c, metalness:0.4, roughness:0.4}));
+  espChip.position.set(-0.02,0.02,0);
+  espGroup.add(espChip);
+  const pinMat = new THREE.MeshStandardMaterial({color:0xc9a24a, metalness:0.6, roughness:0.3});
+  const espPins = {}; // named pin world positions for wiring
+  const pinNames = ['TRIG5','ECHO18','PIR19','LED4','IN25','IN26','IN27','IN14'];
+  for(let i=0;i<8;i++){
+    const x = -0.1 + i*0.028;
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.03,6), pinMat);
+    pin.position.set(x, 0.028, -0.058);
+    espGroup.add(pin);
+    espPins[pinNames[i]] = [espGroup.position.x + x, 0.028, espGroup.position.z - 0.058];
+  }
+  // power pins on the other edge
+  const pin5v = new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.03,6), pinMat);
+  pin5v.position.set(0.09, 0.028, 0.058);
+  espGroup.add(pin5v);
+  const pingnd = new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.03,6), pinMat);
+  pingnd.position.set(0.11, 0.028, 0.058);
+  espGroup.add(pingnd);
+  const esp5v = [espGroup.position.x+0.09, 0.028, espGroup.position.z+0.058];
+  const espgnd = [espGroup.position.x+0.11, 0.028, espGroup.position.z+0.058];
+
+  // ---- breadboard column x-positions (front row, used as junctions) ----
+  const col = i => -0.46 + i*0.055; // spread across the board
+  const frontZ = -0.09, backZ = 0.09;
+
+  // jumpers: ESP32 pin -> breadboard front row (short arcs)
+  const jumperDefs = [
+    {pin:'TRIG5', col:0, color:0x5aa8ff},
+    {pin:'ECHO18', col:1, color:0xffd39f},
+    {pin:'PIR19', col:2, color:0xc9a7ff},
+    {pin:'LED4', col:3, color:0xffe27a},
+    {pin:'IN25', col:4, color:0xa8e6a1},
+    {pin:'IN26', col:5, color:0xa8e6a1},
+    {pin:'IN27', col:6, color:0xa8e6a1},
+    {pin:'IN14', col:7, color:0xa8e6a1},
+  ];
+  jumperDefs.forEach(j=>{
+    const from = espPins[j.pin];
+    const to = [bbGroup.position.x + col(j.col), 0.014, bbGroup.position.z + frontZ];
+    const mid = [(from[0]+to[0])/2, 0.075, (from[2]+to[2])/2 - 0.03];
+    bbGroup.add(wireTube([from, mid, to], j.color));
+  });
+  // power jumpers
+  bbGroup.add(wireTube([esp5v, [esp5v[0]+0.05,0.09,esp5v[2]+0.05], [bbGroup.position.x+col(8),0.014,bbGroup.position.z+frontZ]], 0xe8635a));
+  bbGroup.add(wireTube([espgnd, [espgnd[0]+0.05,0.08,espgnd[2]+0.05], [bbGroup.position.x+col(9),0.014,bbGroup.position.z+frontZ]], 0x8a8378));
+
+  // =====================================================================
+  // ECHO VOLTAGE DIVIDER — two resistors in series on the breadboard,
+  // between the ECHO jumper (col 1) and GND, tapped at their junction.
+  // =====================================================================
+  function resistor(x, z, bands){
+    const g = new THREE.Group();
+    g.position.set(x, 0.02, z);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.007,0.007,0.05,16),
+      new THREE.MeshStandardMaterial({color:0xe8d9a8, roughness:0.5}));
+    body.rotation.z = Math.PI/2;
+    g.add(body);
+    bands.forEach((c,i)=>{
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0072,0.0072,0.004,16),
+        new THREE.MeshStandardMaterial({color:c}));
+      band.rotation.z = Math.PI/2;
+      band.position.x = -0.015 + i*0.01;
+      g.add(band);
+    });
+    const legMat = new THREE.MeshStandardMaterial({color:0xcfcfcf, metalness:0.6});
+    const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0015,0.0015,0.03,6), legMat);
+    leg1.rotation.z = Math.PI/2; leg1.position.x = -0.04; g.add(leg1);
+    const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0015,0.0015,0.03,6), legMat);
+    leg2.rotation.z = Math.PI/2; leg2.position.x = 0.04; g.add(leg2);
+    return g;
+  }
+  // R1 = 1k (brown-black-red), R2 = 2.2k (red-red-red) — same math as your reference photo
+  const r1 = resistor(bbGroup.position.x+col(1)+0.05, bbGroup.position.z+0.02, [0x6b3f1d,0x1a1a1a,0xd13b3b]);
+  const r2 = resistor(bbGroup.position.x+col(1)+0.14, bbGroup.position.z+0.02, [0xd13b3b,0xd13b3b,0xd13b3b]);
+  scene.add(r1, r2);
+  const dividerNode = [bbGroup.position.x+col(1)+0.095, 0.02, bbGroup.position.z+0.02];
+  // R1 left leg = raw ECHO in, R1/R2 junction = divided output, R2 right leg = to GND
+  scene.add(wireTube([[bbGroup.position.x+col(1),0.014,bbGroup.position.z+frontZ], [bbGroup.position.x+col(1)+0.01,0.02,bbGroup.position.z+0.01], [bbGroup.position.x+col(1)+0.05,0.02,bbGroup.position.z+0.02]], 0xffb43f));
+  scene.add(wireTube([dividerNode, [dividerNode[0],0.05,dividerNode[2]-0.02], [bbGroup.position.x+col(2)-0.02,0.014,bbGroup.position.z+frontZ]], 0xffd39f));
+  scene.add(wireTube([[bbGroup.position.x+col(1)+0.18,0.02,bbGroup.position.z+0.02],[bbGroup.position.x+col(1)+0.18,0.02,bbGroup.position.z+0.08],[bbGroup.position.x+col(9),0.014,bbGroup.position.z+frontZ]], 0x8a8378));
+
+  // =====================================================================
+  // STEPPER TURRET: 28BYJ-48 + ULN2003 + HC-SR04 on top (oscillates)
+  // =====================================================================
+  const turretBase = new THREE.Group();
+  turretBase.position.set(0.42, 0, 0.16);
+  scene.add(turretBase);
+
+  const drvMat = new THREE.MeshStandardMaterial({color:0x0e3a1e, roughness:0.5});
+  const driverBoard = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.01,0.07), drvMat);
+  driverBoard.position.set(-0.11, 0.005, 0);
+  turretBase.add(driverBoard);
+  const icBody = new THREE.Mesh(new THREE.BoxGeometry(0.035,0.006,0.014),
+    new THREE.MeshStandardMaterial({color:0x151515}));
+  icBody.position.set(-0.11,0.013,0);
+  turretBase.add(icBody);
+
+  const stepperMat = new THREE.MeshStandardMaterial({color:0x3a68b0, roughness:0.4});
+  const stepperBody = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.06,32), stepperMat);
+  stepperBody.position.y = 0.03;
+  stepperBody.castShadow = true;
+  turretBase.add(stepperBody);
+  const stepperCap = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.02,20),
+    new THREE.MeshStandardMaterial({color:0x2b2b2b, metalness:0.6}));
+  stepperCap.position.y = 0.07;
+  turretBase.add(stepperCap);
+
+  const rotor = new THREE.Group();
+  rotor.position.y = 0.08;
+  turretBase.add(rotor);
+  const armMat = new THREE.MeshStandardMaterial({color:0x2b271f, roughness:0.5});
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.012,0.05), armMat);
+  arm.position.set(0.08, 0, 0);
+  arm.castShadow = true;
+  rotor.add(arm);
+
+  const hcMat = new THREE.MeshStandardMaterial({color:0x1c66c9, roughness:0.35});
+  const hcBoard = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.008,0.04), hcMat);
+  hcBoard.position.set(0.15, 0.012, 0);
+  rotor.add(hcBoard);
+  const eyeRingMat = new THREE.MeshStandardMaterial({color:0xdedede, metalness:0.3, roughness:0.3});
+  const eyeMat = new THREE.MeshStandardMaterial({color:0x151515, metalness:0.5, roughness:0.3});
+  for(const dz of [-0.018,0.018]){
+    const er = new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.016,0.018,20), eyeRingMat);
+    er.rotation.x = Math.PI/2;
+    er.position.set(0.185, 0.016, dz);
+    rotor.add(er);
+    const ey = new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.019,16), eyeMat);
+    ey.rotation.x = Math.PI/2;
+    ey.position.set(0.185, 0.016, dz);
+    rotor.add(ey);
+  }
+
+  const wireGroup = new THREE.Group();
+  scene.add(wireGroup);
+  function turretWireTargets(){
+    const base = turretBase.position;
+    return {
+      trig: [base.x-0.05, 0.05, base.z-0.05],
+      echo: [base.x-0.03, 0.05, base.z+0.05],
+      power: [base.x-0.06, 0.03, base.z],
+    };
+  }
+  // stepper IN1-4 wires (green) from driver board to breadboard
+  const inColors = [0xa8e6a1,0xa8e6a1,0xa8e6a1,0xa8e6a1];
+  const inCols = [4,5,6,7];
+  for(let i=0;i<4;i++){
+    const from = [turretBase.position.x-0.16+i*0.008, 0.01, turretBase.position.z-0.02];
+    const to = [bbGroup.position.x+col(inCols[i]), 0.014, bbGroup.position.z+backZ];
+    const mid = [(from[0]+to[0])/2, 0.09, (from[2]+to[2])/2+0.05];
+    wireGroup.add(wireTube([from, mid, to], inColors[i]));
+  }
+  // TRIG (blue) HC-SR04 -> breadboard col0
+  wireGroup.add(wireTube([
+    [turretBase.position.x+0.15,0.03,turretBase.position.z-0.018],
+    [turretBase.position.x-0.1,0.12,turretBase.position.z-0.1],
+    [bbGroup.position.x+col(0),0.014,bbGroup.position.z+backZ]
+  ], 0x5aa8ff));
+  // ECHO (peach, raw) HC-SR04 -> divider R1 left leg area
+  wireGroup.add(wireTube([
+    [turretBase.position.x+0.15,0.03,turretBase.position.z+0.018],
+    [turretBase.position.x-0.05,0.1,turretBase.position.z+0.15],
+    [bbGroup.position.x+col(1)-0.05,0.02,bbGroup.position.z+0.06]
+  ], 0xffb43f));
+  // power + gnd to stepper/driver
+  wireGroup.add(wireTube([
+    [turretBase.position.x-0.16,0.02,turretBase.position.z+0.03],
+    [turretBase.position.x-0.25,0.05,turretBase.position.z+0.05],
+    [bbGroup.position.x+col(8),0.014,bbGroup.position.z+backZ]
+  ], 0xe8635a));
+  wireGroup.add(wireTube([
+    [turretBase.position.x-0.16,0.02,turretBase.position.z-0.03],
+    [turretBase.position.x-0.28,0.04,turretBase.position.z-0.02],
+    [bbGroup.position.x+col(9),0.014,bbGroup.position.z+backZ]
+  ], 0x8a8378));
+
+  // =====================================================================
+  // PIR — fixed, lying flat
+  // =====================================================================
+  const pirGroup = new THREE.Group();
+  pirGroup.position.set(0.1, 0, 0.42);
+  scene.add(pirGroup);
+  const pirBoard = new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.042,0.008,24),
+    new THREE.MeshStandardMaterial({color:0x2e2e2e, roughness:0.5}));
+  pirBoard.position.y = 0.004;
+  pirGroup.add(pirBoard);
+  const pirDome = new THREE.Mesh(new THREE.SphereGeometry(0.035,20,14),
+    new THREE.MeshStandardMaterial({color:0xf2f2f2, roughness:0.3, transparent:true, opacity:0.85}));
+  pirDome.position.y = 0.018;
+  pirGroup.add(pirDome);
+  wireGroup.add(wireTube([[0.1,0.008,0.42],[0.08,0.05,0.28],[bbGroup.position.x+col(2),0.014,bbGroup.position.z+backZ]], 0xc9a7ff));
+  wireGroup.add(wireTube([[0.12,0.008,0.44],[0.1,0.04,0.3],[bbGroup.position.x+col(8)+0.02,0.014,bbGroup.position.z+backZ]], 0xe8635a));
+  wireGroup.add(wireTube([[0.08,0.008,0.44],[0.06,0.04,0.3],[bbGroup.position.x+col(9)+0.02,0.014,bbGroup.position.z+backZ]], 0x8a8378));
+
+  // =====================================================================
+  // LED RING — fixed, lying flat
+  // =====================================================================
+  const ledGroup = new THREE.Group();
+  ledGroup.position.set(-0.42, 0, 0.38);
+  scene.add(ledGroup);
+  const ledMat = new THREE.MeshStandardMaterial({color:0x3ddc6b, emissive:0x3ddc6b, emissiveIntensity:1.0, roughness:0.3});
+  const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.06,0.01,14,40), ledMat);
+  ledRing.rotation.x = -Math.PI/2;
+  ledRing.position.y = 0.01;
+  ledGroup.add(ledRing);
+  const ledGlow = new THREE.PointLight(0x3ddc6b, 0.7, 1.0);
+  ledGlow.position.y = 0.03;
+  ledGroup.add(ledGlow);
+  wireGroup.add(wireTube([[-0.42,0.008,0.32],[-0.3,0.05,0.15],[bbGroup.position.x+col(3),0.014,bbGroup.position.z+backZ]], 0xffe27a));
+  wireGroup.add(wireTube([[-0.44,0.008,0.34],[-0.32,0.04,0.17],[bbGroup.position.x+col(8)-0.02,0.014,bbGroup.position.z+backZ]], 0xe8635a));
+  wireGroup.add(wireTube([[-0.4,0.008,0.34],[-0.28,0.04,0.17],[bbGroup.position.x+col(9)-0.02,0.014,bbGroup.position.z+backZ]], 0x8a8378));
+
+  // =====================================================================
+  // LABELS — placed OFF to the side with a leader line, never on top of a wire
+  // =====================================================================
+  const labelDefs = [
+    {text:'Breadboard + ESP32', anchor:[-0.36,0.08,0.14], side:[-0.35,0.28]},
+    {text:'1kΩ + 2.2kΩ divider — ECHO node → GPIO18', anchor:[bbGroup.position.x+col(1)+0.1,0.03,bbGroup.position.z+0.02], side:[0.05,-0.15]},
+    {text:'HC-SR04 on 28BYJ-48 turret (oscillates)', anchor:[turretBase.position.x+0.15,0.05,turretBase.position.z], side:[0.35,0.25]},
+    {text:'ULN2003 driver', anchor:[turretBase.position.x-0.11,0.03,turretBase.position.z], side:[0.15,-0.28]},
+    {text:'PIR — fixed, no divider needed', anchor:[0.1,0.03,0.42], side:[-0.2,0.3]},
+    {text:'WS2812 LED ring', anchor:[-0.42,0.02,0.38], side:[-0.4,0.28]},
+  ];
+  const labelLayer = document.getElementById('labelLayer');
+  const labelEls = [], leaderEls = [];
+  labelDefs.forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'label'; el.textContent = d.text;
+    labelLayer.appendChild(el); labelEls.push(el);
+    const ln = document.createElement('div');
+    ln.className = 'leader';
+    labelLayer.appendChild(ln); leaderEls.push(ln);
+  });
+
+  let labelsOn = true, sweepOn = true;
+  window.toggleLabels = function(){
+    labelsOn = !labelsOn;
+    document.getElementById('btnLabels').textContent = 'Labels: '+(labelsOn?'On':'Off');
+    document.getElementById('btnLabels').classList.toggle('on', labelsOn);
+  };
+  window.toggleSweep = function(){
+    sweepOn = !sweepOn;
+    document.getElementById('btnSweep').textContent = 'Sweep: '+(sweepOn?'On':'Off');
+    document.getElementById('btnSweep').classList.toggle('on', sweepOn);
+  };
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  const tmpV = new THREE.Vector3();
+  function project(p){
+    tmpV.set(...p).project(camera);
+    return {
+      x: (tmpV.x*0.5+0.5)*window.innerWidth,
+      y: (-tmpV.y*0.5+0.5)*window.innerHeight,
+      behind: tmpV.z>1
+    };
+  }
+  function updateLabels(){
+    labelDefs.forEach((d,i)=>{
+      const anchorPt = project(d.anchor);
+      const labelPt = project([d.anchor[0]+d.side[0], d.anchor[1]+d.side[1]*0+0.3, d.anchor[2]+d.side[1]]);
+      // simpler: place label at a fixed screen offset from the anchor's projected point
+      const lx = anchorPt.x + d.side[0]*260;
+      const ly = anchorPt.y - Math.abs(d.side[1])*180 - 10;
+      labelEls[i].style.left = lx+'px';
+      labelEls[i].style.top = ly+'px';
+      labelEls[i].classList.toggle('show', labelsOn && !anchorPt.behind);
+
+      const dx = anchorPt.x - lx, dy = anchorPt.y - ly;
+      const dist = Math.sqrt(dx*dx+dy*dy);
+      const ang = Math.atan2(dy,dx)*180/Math.PI;
+      leaderEls[i].style.left = lx+'px';
+      leaderEls[i].style.top = ly+'px';
+      leaderEls[i].style.width = dist+'px';
+      leaderEls[i].style.transform = `rotate(${ang}deg)`;
+      leaderEls[i].classList.toggle('show', labelsOn && !anchorPt.behind);
+    });
+  }
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(sweepOn){
+      const t = performance.now()/1000;
+      rotor.rotation.y = Math.sin(t*0.9) * (Math.PI*0.48); // gentle oscillation, not full spin
+    }
+    updateLabels();
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+</script>
+</body>
+</html>

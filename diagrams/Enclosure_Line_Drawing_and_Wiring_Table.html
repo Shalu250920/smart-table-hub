@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Table Hub — Enclosure Line Drawing &amp; Wiring Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1c1a17;--muted:#6b6459;--line:#c9c0ac;--paper:#faf6ec;--accent:#b5541f;--accent2:#2e6b4f;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;padding:28px 32px 60px;}
+  h1{font-family:'Sora',sans-serif;font-size:23px;margin:0 0 4px;}
+  h2{font-family:'Sora',sans-serif;font-size:17px;margin:36px 0 6px;padding-top:14px;border-top:2px solid var(--ink);}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:13.5px;}
+  .drawing{background:#fff;border:1.5px solid var(--ink);border-radius:4px;padding:20px;margin-bottom:10px;}
+  svg text{font-family:'Inter',sans-serif;}
+  .cap{text-align:center;color:var(--muted);font-size:12px;margin:6px 0 30px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px;}
+  thead th{background:var(--ink);color:var(--paper);text-align:left;padding:9px 10px;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.04em;}
+  tbody td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tbody tr:nth-child(even){background:#f1ead9;}
+  .swatch{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid #0003;vertical-align:-3px;margin-right:6px;}
+  .grp-row td{background:var(--ink)!important;color:var(--paper);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+  .warn{background:#f6e2d4;border:1.5px solid var(--accent);border-radius:8px;padding:14px 18px;margin:16px 0 26px;font-size:13.5px;line-height:1.6;}
+  .warn b{color:var(--accent);}
+  .ok{background:#e2f0e6;border:1.5px solid var(--accent2);border-radius:8px;padding:14px 18px;margin:16px 0 26px;font-size:13.5px;line-height:1.6;}
+  .ok b{color:var(--accent2);}
+  code{font-family:'JetBrains Mono',monospace;background:#eee3cc;padding:1px 6px;border-radius:4px;font-size:12px;}
+  @media print{ body{padding:10px;} }
+</style>
+</head>
+<body>
+<h1>Smart Table Hub — Enclosed Case: Line Drawing &amp; Wiring Table</h1>
+<p class="sub">Hard plastic cylinder case at the bottom (breadboard hidden inside) → smaller fixed collar with the PIR on its side → rotating ball head on top with the ultrasonic sensor. Cross-section on the left, top-down view on the right.</p>
+
+<div class="drawing">
+<svg viewBox="0 0 1180 620" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1180" height="620" fill="#ffffff"/>
+
+  <!-- =================== LEFT: SIDE CROSS-SECTION =================== -->
+  <g stroke="#1c1a17" fill="none" stroke-width="2">
+
+    <!-- table surface -->
+    <line x1="40" y1="560" x2="480" y2="560" stroke-width="1.5"/>
+    <text x="60" y="580" fill="#6b6459" font-size="11">table surface</text>
+
+    <!-- HARD CASE (bottom cylinder) -->
+    <ellipse cx="260" cy="560" rx="150" ry="18" fill="#fff"/>
+    <line x1="110" y1="560" x2="110" y2="440"/>
+    <line x1="410" y1="560" x2="410" y2="440"/>
+    <ellipse cx="260" cy="440" rx="150" ry="18" fill="#fff"/>
+
+    <!-- lid seam -->
+    <ellipse cx="260" cy="440" rx="150" ry="18" stroke-dasharray="4 4" stroke-width="1.2"/>
+
+    <!-- hidden internals, dashed -->
+    <g stroke-dasharray="5 4" stroke-width="1.3" stroke="#8a8378">
+      <rect x="150" y="475" width="180" height="55" rx="4"/>
+      <text x="240" y="497" fill="#6b6459" font-size="10" text-anchor="middle" stroke="none">BREADBOARD</text>
+      <text x="240" y="510" fill="#6b6459" font-size="9" text-anchor="middle" stroke="none">ESP32 + ULN2003 + divider</text>
+      <text x="240" y="522" fill="#6b6459" font-size="9" text-anchor="middle" stroke="none">stuck down inside, out of sight</text>
+    </g>
+
+    <!-- FIXED COLLAR (smaller cylinder on top of case) -->
+    <ellipse cx="260" cy="440" rx="70" ry="10" fill="#fff"/>
+    <line x1="190" y1="440" x2="190" y2="360"/>
+    <line x1="330" y1="440" x2="330" y2="360"/>
+    <ellipse cx="260" cy="360" rx="70" ry="10" fill="#fff"/>
+
+    <!-- PIR mounted on the side of the collar -->
+    <circle cx="330" cy="400" r="14" fill="#fff"/>
+    <circle cx="330" cy="400" r="7" fill="#fff"/>
+    <text x="352" y="392" font-size="11" stroke="none" fill="#1c1a17">PIR sensor</text>
+    <text x="352" y="405" font-size="10" stroke="none" fill="#6b6459">(fixed — does not rotate)</text>
+    <!-- PIR field-of-view cone, dashed -->
+    <g stroke-dasharray="3 4" stroke="#b5541f" stroke-width="1.2">
+      <line x1="330" y1="400" x2="440" y2="345"/>
+      <line x1="330" y1="400" x2="440" y2="455"/>
+      <path d="M 440 345 A 115 115 0 0 1 440 455" fill="none"/>
+    </g>
+    <text x="450" y="400" font-size="9.5" fill="#b5541f" stroke="none">~110° fixed field of view</text>
+
+    <!-- neck / shaft connecting collar to ball -->
+    <line x1="240" y1="360" x2="240" y2="330"/>
+    <line x1="280" y1="360" x2="280" y2="330"/>
+
+    <!-- ROTATING BALL HEAD -->
+    <circle cx="260" cy="290" r="42" fill="#fff"/>
+    <!-- sensor eyes flush on the front face -->
+    <circle cx="290" cy="290" r="6" fill="#fff"/>
+    <circle cx="290" cy="290" r="2.5" fill="#1c1a17" stroke="none"/>
+    <circle cx="290" cy="278" r="6" fill="#fff"/>
+    <circle cx="290" cy="278" r="2.5" fill="#1c1a17" stroke="none"/>
+    <text x="230" y="240" font-size="11" stroke="none" fill="#1c1a17" text-anchor="end">Rotating ball head</text>
+    <text x="230" y="253" font-size="10" stroke="none" fill="#6b6459" text-anchor="end">HC-SR04 inside, eyes</text>
+    <text x="230" y="264" font-size="10" stroke="none" fill="#6b6459" text-anchor="end">flush on the front face</text>
+    <path d="M 235 250 L 275 280" stroke="#6b6459" stroke-width="1" stroke-dasharray="2 2"/>
+
+    <!-- oscillation arc indicator -->
+    <g stroke="#2e6b4f" stroke-width="1.4">
+      <path d="M 300 250 A 60 60 0 0 1 320 330" fill="none" stroke-dasharray="4 3"/>
+      <path d="M 316 326 L 320 330 L 324 322" fill="none"/>
+      <path d="M 300 250 L 296 258 L 306 256" fill="none"/>
+    </g>
+    <text x="335" y="300" font-size="10" fill="#2e6b4f" stroke="none">0°→350°→0°</text>
+    <text x="335" y="312" font-size="9" fill="#2e6b4f" stroke="none">oscillates, never</text>
+    <text x="335" y="323" font-size="9" fill="#2e6b4f" stroke="none">a full loop</text>
+
+    <!-- wire path from ball down through neck into the case -->
+    <path d="M 260 332 L 260 448 L 240 475" stroke="#8a8378" stroke-width="1.3" stroke-dasharray="3 3"/>
+    <text x="90" y="360" font-size="9.5" fill="#6b6459" stroke="none" text-anchor="end">4 wires from HC-SR04</text>
+    <text x="90" y="372" font-size="9.5" fill="#6b6459" stroke="none" text-anchor="end">loop loosely through the</text>
+    <text x="90" y="384" font-size="9.5" fill="#6b6459" stroke="none" text-anchor="end">neck — sweep is only</text>
+    <text x="90" y="396" font-size="9.5" fill="#6b6459" stroke="none" text-anchor="end">±175°, so no slip ring</text>
+    <text x="90" y="408" font-size="9.5" fill="#6b6459" stroke="none" text-anchor="end">or twist damage risk</text>
+
+    <!-- power cable exiting the case -->
+    <path d="M 410 540 L 470 555" stroke="#1c1a17" stroke-width="1.6"/>
+    <text x="475" y="558" font-size="10" stroke="none" fill="#1c1a17">Power cable out</text>
+    <text x="475" y="570" font-size="9" stroke="none" fill="#6b6459">(single cable, only one</text>
+    <text x="475" y="581" font-size="9" stroke="none" fill="#6b6459">needed — rest is Wi-Fi)</text>
+  </g>
+
+  <text x="260" y="600" text-anchor="middle" font-size="12" font-weight="700" fill="#1c1a17">SIDE CROSS-SECTION</text>
+
+  <!-- divider line -->
+  <line x1="600" y1="30" x2="600" y2="600" stroke="#c9c0ac" stroke-width="1.5"/>
+
+  <!-- =================== RIGHT: TOP-DOWN VIEW =================== -->
+  <g stroke="#1c1a17" fill="none" stroke-width="2">
+    <circle cx="880" cy="300" r="150" stroke-dasharray="4 4" stroke-width="1.2"/>
+    <text x="880" y="140" text-anchor="middle" font-size="10" fill="#6b6459" stroke="none">hard case outline (below)</text>
+
+    <circle cx="880" cy="300" r="80" stroke-width="1.5"/>
+    <text x="880" y="205" text-anchor="middle" font-size="10" fill="#6b6459" stroke="none">fixed collar outline</text>
+
+    <!-- PIR fixed direction marker on collar -->
+    <circle cx="960" cy="300" r="8" fill="#fff"/>
+    <text x="985" y="304" font-size="10" stroke="none" fill="#1c1a17">PIR — fixed direction</text>
+
+    <!-- ball head + sweep arc from top -->
+    <circle cx="880" cy="300" r="34" fill="#fff"/>
+    <!-- 0 deg reference line -->
+    <line x1="880" y1="300" x2="880" y2="215" stroke-dasharray="2 3" stroke-width="1"/>
+    <text x="880" y="205" text-anchor="middle" font-size="9" fill="#2e6b4f" stroke="none">0°</text>
+    <!-- sweep arc 0 -> 350 (i.e. almost a full circle, small 10deg gap) -->
+    <path d="M 880 230 A 70 70 0 1 1 858 234" fill="none" stroke="#2e6b4f" stroke-width="2"/>
+    <path d="M 858 234 L 850 226 L 862 224" fill="none" stroke="#2e6b4f" stroke-width="1.5"/>
+    <path d="M 880 230 L 872 224 L 876 236" fill="none" stroke="#2e6b4f" stroke-width="1.5"/>
+    <text x="880" y="380" text-anchor="middle" font-size="10" fill="#2e6b4f" stroke="none">sweeps almost all the way</text>
+    <text x="880" y="393" text-anchor="middle" font-size="10" fill="#2e6b4f" stroke="none">around, reverses at 350°</text>
+
+    <!-- sensor facing direction (current position example) -->
+    <line x1="880" y1="300" x2="920" y2="280" stroke-width="2.5"/>
+    <circle cx="920" cy="280" r="4" fill="#1c1a17"/>
+    <text x="930" y="270" font-size="9.5" fill="#6b6459" stroke="none">HC-SR04 facing</text>
+    <text x="930" y="281" font-size="9.5" fill="#6b6459" stroke="none">this direction right now</text>
+  </g>
+
+  <text x="880" y="600" text-anchor="middle" font-size="12" font-weight="700" fill="#1c1a17">TOP-DOWN VIEW</text>
+</svg>
+</div>
+<p class="cap">Not to scale — proportions chosen for clarity, not manufacturing. Use any round hard plastic container (spice tub, food storage box, PVC pipe cap, etc.) sized to fit your breadboard flat inside for the case.</p>
+
+<div class="ok">
+  <b>Why this design works:</b> only the small ball head physically moves. The PIR, the collar, and everything inside
+  the case are completely fixed — so the only wires that ever experience any movement at all are the HC-SR04's four
+  wires between the collar and the ball, and even those only need to survive a ±175° back-and-forth, not a full
+  rotation. A simple loose service loop of wire through the neck handles this safely with zero risk of the wires
+  twisting up or tearing over repeated use.
+</div>
+
+<h2>Complete Wiring Connection Table</h2>
+<p class="sub">Every single wire in the build, grouped by component. Follow it top to bottom — by the time you reach the bottom row, everything is connected.</p>
+
+<div class="ok" style="margin-top:0;">
+  <b>Finding pins on your ESP32 board (30-pin devkit):</b> looking at the board with the USB port at the bottom —
+  your <b>sensor pins (TRIG, ECHO, PIR, LED) are all on the RIGHT-hand row</b>, and your
+  <b>stepper pins (IN1–IN4) are all on the LEFT-hand row</b>. For power: feed your 5V adapter into
+  <b>VIN on the left side</b> — never into <code>3V3</code> on the right side, that pin only puts power <i>out</i>,
+  it doesn't take power <i>in</i>. GND is present on both sides and either one works for any ground wire.
+</div>
+
+<table>
+<thead>
+<tr><th>#</th><th>From</th><th>Pin</th><th>Wire Colour</th><th>Goes To</th><th>ESP32 Side</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr class="grp-row"><td colspan="7">HC-SR04 Ultrasonic Sensor (in the rotating ball head)</td></tr>
+<tr><td>1</td><td>HC-SR04</td><td>VCC</td><td><span class="swatch" style="background:#e8635a"></span>Red</td><td>Breadboard +5V rail</td><td>—</td><td>—</td></tr>
+<tr><td>2</td><td>HC-SR04</td><td>GND</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>—</td><td>—</td></tr>
+<tr><td>3</td><td>HC-SR04</td><td>TRIG</td><td><span class="swatch" style="background:#5aa8ff"></span>Blue</td><td>ESP32 <code>GPIO5</code></td><td><b>RIGHT</b></td><td>Direct wire — no divider needed on this one</td></tr>
+<tr><td>4</td><td>HC-SR04</td><td>ECHO</td><td><span class="swatch" style="background:#ffb43f"></span>Orange</td><td>Resistor <b>R1 (1kΩ)</b> — one leg</td><td>—</td><td>Do NOT wire ECHO straight to the ESP32</td></tr>
+<tr class="grp-row"><td colspan="7">Voltage Divider (2 resistors on the breadboard, ECHO → GPIO18)</td></tr>
+<tr><td>5</td><td>R1 (1kΩ)</td><td>other leg</td><td><span class="swatch" style="background:#ffd39f"></span>Peach</td><td>ESP32 <code>GPIO18</code> <b>and</b> R2's leg (same junction)</td><td><b>RIGHT</b></td><td>This junction point is the "divided" signal — 3.44V, safe for the ESP32</td></tr>
+<tr><td>6</td><td>R2 (2.2kΩ)</td><td>other leg</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>—</td><td>Completes the divider</td></tr>
+<tr class="grp-row"><td colspan="7">PIR Motion Sensor (fixed on the side of the collar)</td></tr>
+<tr><td>7</td><td>PIR</td><td>VCC</td><td><span class="swatch" style="background:#e8635a"></span>Red</td><td>Breadboard +5V rail</td><td>—</td><td>—</td></tr>
+<tr><td>8</td><td>PIR</td><td>GND</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>—</td><td>—</td></tr>
+<tr><td>9</td><td>PIR</td><td>OUT</td><td><span class="swatch" style="background:#c9a7ff"></span>Purple</td><td>ESP32 <code>GPIO19</code></td><td><b>RIGHT</b></td><td>No divider needed — PIR output is already 3.3V logic</td></tr>
+<tr class="grp-row"><td colspan="7">ULN2003 Driver + 28BYJ-48 Stepper (inside the case, turns the ball head)</td></tr>
+<tr><td>10</td><td>ULN2003</td><td>VCC</td><td><span class="swatch" style="background:#e8635a"></span>Red</td><td>Breadboard +5V rail</td><td>—</td><td>From the external 5V supply, not the ESP32's own 5V pin</td></tr>
+<tr><td>11</td><td>ULN2003</td><td>GND</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>—</td><td>—</td></tr>
+<tr><td>12</td><td>ULN2003</td><td>IN1</td><td><span class="swatch" style="background:#a8e6a1"></span>Green</td><td>ESP32 <code>GPIO25</code></td><td><b>LEFT</b></td><td>—</td></tr>
+<tr><td>13</td><td>ULN2003</td><td>IN2</td><td><span class="swatch" style="background:#a8e6a1"></span>Green</td><td>ESP32 <code>GPIO26</code></td><td><b>LEFT</b></td><td>—</td></tr>
+<tr><td>14</td><td>ULN2003</td><td>IN3</td><td><span class="swatch" style="background:#a8e6a1"></span>Green</td><td>ESP32 <code>GPIO27</code></td><td><b>LEFT</b></td><td>—</td></tr>
+<tr><td>15</td><td>ULN2003</td><td>IN4</td><td><span class="swatch" style="background:#a8e6a1"></span>Green</td><td>ESP32 <code>GPIO14</code></td><td><b>LEFT</b></td><td>Use 4 slightly different shades/labels if you only have one green spool, so you don't mix them up</td></tr>
+<tr><td>16</td><td>28BYJ-48 motor</td><td>white plug</td><td>—</td><td>ULN2003 board's socket</td><td>—</td><td>Just plugs straight in, only fits one way</td></tr>
+<tr class="grp-row"><td colspan="7">WS2812 LED Ring (status color indicator)</td></tr>
+<tr><td>17</td><td>LED ring</td><td>DIN</td><td><span class="swatch" style="background:#ffe27a"></span>Yellow</td><td>ESP32 <code>GPIO4</code></td><td><b>RIGHT</b></td><td>—</td></tr>
+<tr><td>18</td><td>LED ring</td><td>5V</td><td><span class="swatch" style="background:#e8635a"></span>Red</td><td>Breadboard +5V rail</td><td>—</td><td>—</td></tr>
+<tr><td>19</td><td>LED ring</td><td>GND</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>—</td><td>—</td></tr>
+<tr class="grp-row"><td colspan="7">Power In</td></tr>
+<tr><td>20</td><td>5V/2A adapter</td><td>+5V OUT</td><td><span class="swatch" style="background:#e8635a"></span>Red</td><td>Breadboard +5V rail</td><td>—</td><td>This one supply feeds everything above</td></tr>
+<tr><td>21</td><td>5V/2A adapter</td><td>GND</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>—</td><td>—</td></tr>
+<tr><td>22</td><td>ESP32</td><td>VIN</td><td><span class="swatch" style="background:#e8635a"></span>Red</td><td>Breadboard +5V rail</td><td><b>LEFT</b></td><td>This is a 5V <i>input</i> pin — do NOT use the 3V3 pin on the right side, that's a 3.3V <i>output</i> and isn't meant to receive power in</td></tr>
+<tr><td>23</td><td>ESP32</td><td>GND</td><td><span class="swatch" style="background:#2b2b2b"></span>Black</td><td>Breadboard GND rail</td><td>Either side</td><td>GND exists on both the left and right pin rows — either one works, they're the same net internally</td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+  <b>Before you power anything on:</b>
+  <ul style="margin:8px 0 0;padding-left:20px;line-height:1.7;">
+    <li>Rows 4–6 (the divider) must be built exactly as shown — HC-SR04's ECHO never touches the ESP32 directly.</li>
+    <li>Row 10 and Row 17's 5V must come from the <b>external adapter's rail</b>, not from the ESP32's own 5V output pin — the board can't supply enough current for the motor and LEDs together and will reset.</li>
+    <li>Every single black-wire (GND) row above must land on the <b>same</b> breadboard ground rail — one continuous ground for the whole circuit. Check with a multimeter on continuity mode before powering on.</li>
+    <li>If distance readings come out wrong once it's running, the most common cause is TRIG and ECHO swapped — double check rows 3 and 4/5 against this table, not any other picture you may have seen.</li>
+  </ul>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Table Hub — Single-PIR Household Build Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#131211;color:#F3EEE4;font-family:'Inter',sans-serif;overflow:hidden;}
+  #scene{position:absolute;inset:0;}
+  .hud{position:absolute;top:24px;left:28px;pointer-events:none;}
+  .hud h1{font-family:'Sora',sans-serif;font-size:21px;margin:0 0 4px;}
+  .hud p{margin:0;color:#9C9384;font-size:13px;max-width:360px;}
+  .legend{position:absolute;bottom:24px;left:28px;background:rgba(27,25,22,.88);
+    border:1px solid #37332B;border-radius:14px;padding:14px 16px;backdrop-filter:blur(6px);max-width:300px;}
+  .legend-title{font-family:'Sora',sans-serif;font-size:12px;text-transform:uppercase;
+    letter-spacing:.06em;color:#9C9384;margin-bottom:10px;}
+  .item-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:7px;font-size:11.5px;line-height:1.4;}
+  .dot{width:10px;height:10px;border-radius:50%;margin-top:3px;flex:none;}
+  .item-row b{color:#F3EEE4;}
+  .item-row span{color:#a89f8f;}
+  .hint{position:absolute;bottom:24px;right:28px;color:#6b6459;font-size:12px;font-family:'JetBrains Mono',monospace;text-align:right;}
+  .callout-toggle{position:absolute;top:24px;right:28px;display:flex;gap:8px;}
+  .callout-toggle button{background:#232019;border:1px solid #37332B;color:#F3EEE4;
+    padding:9px 16px;border-radius:10px;font-family:'Sora',sans-serif;font-weight:600;font-size:13px;cursor:pointer;}
+  .callout-toggle button.active{background:#E8A33D;color:#232019;border-color:#E8A33D;}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="hud">
+  <h1>Smart Table Hub — single-PIR version</h1>
+  <p>One oscillating ultrasonic sensor (sweeps 0°&rarr;350°&rarr;0°), plus a single fixed PIR sensor mounted centrally with a wide, unnarrowed view of every seat. Drag to orbit · scroll to zoom.</p>
+</div>
+<div class="callout-toggle">
+  <button id="toggleLabels">Hide labels</button>
+  <button id="toggleSweep" class="active">Sweep: ON</button>
+</div>
+<div class="legend">
+  <div class="legend-title">What each part actually is</div>
+  <div class="item-row"><div class="dot" style="background:#c9a97a"></div><span><b>Head</b> — plastic Easter-egg half / bauble, sweeps 0°&rarr;350°&rarr;0° with the ultrasonic sensor</span></div>
+  <div class="item-row"><div class="dot" style="background:#3ddc6b"></div><span><b>Ring</b> — bangle / bottle-cap rim, LED ring rests in the groove</span></div>
+  <div class="item-row"><div class="dot" style="background:#dedede"></div><span><b>PIR</b> — fixed, mounted centrally, wide/unnarrowed view covering all seats at once</span></div>
+  <div class="item-row"><div class="dot" style="background:#8a7a5c"></div><span><b>Base</b> — round plastic spice tub, breadboard + ESP32 visible inside</span></div>
+</div>
+<div class="hint">three.js — offline-friendly build<br/>Single shared PIR — one motion signal, no OR'ing needed</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x131211);
+scene.fog = new THREE.Fog(0x131211, 9, 22);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 100);
+camera.position.set(5.0, 3.4, 6.2);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+document.getElementById('scene').appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.minDistance = 3.2;
+controls.maxDistance = 12;
+controls.maxPolarAngle = Math.PI/2 - 0.02;
+
+// ---- lighting ----
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const key = new THREE.DirectionalLight(0xfff2df, 1.1);
+key.position.set(4,6,3); key.castShadow = true;
+key.shadow.mapSize.set(1024,1024);
+scene.add(key);
+const rim = new THREE.PointLight(0xffb066, 0.5, 12);
+rim.position.set(-3,3,-3); scene.add(rim);
+
+// ---- table surface ----
+const table = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.4, 3.4, 0.18, 64),
+  new THREE.MeshStandardMaterial({color:0x2b2318, roughness:0.7})
+);
+table.position.y = -0.09;
+table.receiveShadow = true;
+scene.add(table);
+const woodGrain = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.38, 3.38, 0.02, 64),
+  new THREE.MeshStandardMaterial({color:0x3a2f20, roughness:0.5})
+);
+woodGrain.position.y = 0.01;
+scene.add(woodGrain);
+
+// ---- device group ----
+const hub = new THREE.Group();
+scene.add(hub);
+
+// ---- BASE: round plastic spice tub / storage container ----
+const tubMat = new THREE.MeshStandardMaterial({color:0xcabb99, roughness:0.35, metalness:0.05, transparent:true, opacity:0.55});
+const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.66,0.62,48,1,true), tubMat);
+tub.position.y = 0.31; tub.castShadow = true;
+hub.add(tub);
+const tubBase = new THREE.Mesh(new THREE.CylinderGeometry(0.66,0.66,0.03,48), new THREE.MeshStandardMaterial({color:0xb8a986, roughness:0.4}));
+tubBase.position.y = 0.015;
+hub.add(tubBase);
+const tubRim = new THREE.Mesh(new THREE.TorusGeometry(0.63,0.02,12,48), new THREE.MeshStandardMaterial({color:0xb8a986, roughness:0.4}));
+tubRim.rotation.x = Math.PI/2; tubRim.position.y = 0.62;
+hub.add(tubRim);
+
+// ---- INSIDE: breadboard + ESP32, visible through the translucent tub ----
+const breadboard = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.045,0.42),
+  new THREE.MeshStandardMaterial({color:0xEDEAE0, roughness:0.6}));
+breadboard.position.set(0, 0.12, 0);
+hub.add(breadboard);
+// rows of tiny "holes" hint (a few thin dark strips)
+for(let i=-2;i<=2;i++){
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.005,0.02),
+    new THREE.MeshStandardMaterial({color:0x9c9384}));
+  strip.position.set(0, 0.144, i*0.07);
+  hub.add(strip);
+}
+const esp32Board = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.02,0.16),
+  new THREE.MeshStandardMaterial({color:0x232019, roughness:0.5}));
+esp32Board.position.set(-0.1, 0.17, 0.05);
+hub.add(esp32Board);
+const ulnBoard = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.02,0.12),
+  new THREE.MeshStandardMaterial({color:0x2b271f, roughness:0.5}));
+ulnBoard.position.set(0.16, 0.17, -0.08);
+hub.add(ulnBoard);
+// a couple of loose jumper wires (thin curved tubes approximated with cylinders)
+const wireMat = new THREE.MeshStandardMaterial({color:0xd9614c, roughness:0.4});
+const wireMat2 = new THREE.MeshStandardMaterial({color:0x3f8ce8, roughness:0.4});
+[[wireMat,-0.02,0.02],[wireMat2,0.05,-0.05]].forEach(([m,dx,dz])=>{
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.22,8), m);
+  w.rotation.z = Math.PI/2.3;
+  w.position.set(dx, 0.16, dz);
+  hub.add(w);
+});
+
+// ---- 1× PIR sensor, FIXED on the tub's outer wall, mounted centrally ----
+// No hood/tape — deliberately wide, unnarrowed view so it sees every seat.
+// Firmware reads this single sensor directly; nothing to OR together.
+const pirMat = new THREE.MeshStandardMaterial({color:0xdedede, roughness:0.4});
+const pirMountMat = new THREE.MeshStandardMaterial({color:0x3a352c});
+const pirGroup = new THREE.Group();
+hub.add(pirGroup);
+{
+  const deg = 0; // single sensor, centrally mounted
+  const rad = THREE.MathUtils.degToRad(deg);
+  const r = 0.635;
+  const x = Math.sin(rad)*r, z = Math.cos(rad)*r;
+
+  const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.02,16), pirMountMat);
+  mount.position.set(x, 0.42, z);
+  mount.lookAt(x*2, 0.42, z*2);
+  mount.rotateX(Math.PI/2);
+  pirGroup.add(mount);
+
+  const pir = new THREE.Mesh(new THREE.SphereGeometry(0.045,16,12), pirMat);
+  pir.position.set(x*1.04, 0.42, z*1.04);
+  pirGroup.add(pir);
+}
+
+// ---- NECK / RING SEAT: a bangle or bottle-cap rim the LED ring rests in ----
+const bangleMat = new THREE.MeshStandardMaterial({color:0xB08D57, metalness:0.6, roughness:0.35});
+const bangle = new THREE.Mesh(new THREE.TorusGeometry(0.34,0.028,16,48), bangleMat);
+bangle.rotation.x = Math.PI/2;
+bangle.position.y = 0.66;
+hub.add(bangle);
+
+// ---- LED ring (WS2812), resting in the bangle groove ----
+const ledMat = new THREE.MeshStandardMaterial({color:0x3ddc6b, emissive:0x3ddc6b, emissiveIntensity:1.1, roughness:0.3});
+const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.34,0.045,16,48), ledMat);
+ledRing.rotation.x = Math.PI/2;
+ledRing.position.y = 0.71;
+hub.add(ledRing);
+const ledGlow = new THREE.PointLight(0x3ddc6b, 1.2, 2);
+ledGlow.position.y = 0.71;
+hub.add(ledGlow);
+
+// ---- oscillating platform (stepper-driven) — only the HEAD sits on this ----
+const sweepGroup = new THREE.Group();
+sweepGroup.position.y = 0.72;
+hub.add(sweepGroup);
+
+const platform = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.24,0.05,32),
+  new THREE.MeshStandardMaterial({color:0x2b271f, roughness:0.5}));
+platform.position.y = 0.03;
+sweepGroup.add(platform);
+
+// ---- HEAD: plastic Easter-egg half / bauble, glued to the platform ----
+const eggMat = new THREE.MeshStandardMaterial({color:0xE8DDC8, roughness:0.25, metalness:0.05});
+const egg = new THREE.Mesh(new THREE.SphereGeometry(0.24,32,24,0,Math.PI*2,0,Math.PI*0.62), eggMat);
+egg.position.y = 0.06;
+egg.castShadow = true;
+sweepGroup.add(egg);
+
+// notch cut in the egg for the HC-SR04 to peek through
+const notchMat = new THREE.MeshStandardMaterial({color:0x111111, roughness:0.4});
+const notch = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.09,0.05), notchMat);
+notch.position.set(0, 0.16, 0.21);
+sweepGroup.add(notch);
+
+// HC-SR04 "eyes" poking through the notch
+const eyeMat = new THREE.MeshStandardMaterial({color:0x1a1a1a, metalness:0.6, roughness:0.3});
+for(const dx of [-0.045, 0.045]){
+  const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,0.03,20), eyeMat);
+  eye.rotation.x = Math.PI/2;
+  eye.position.set(dx, 0.16, 0.235);
+  sweepGroup.add(eye);
+}
+
+// small dome cap on top of the egg (bauble's original cap ring)
+const capMat = new THREE.MeshStandardMaterial({color:0xB08D57, metalness:0.5, roughness:0.3});
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.03,20), capMat);
+cap.position.y = 0.31;
+sweepGroup.add(cap);
+
+// thin wire hint running from the egg down into the base (loops so it can flex with the sweep)
+const flexWire = new THREE.Mesh(new THREE.TorusGeometry(0.05,0.006,8,24,Math.PI),
+  new THREE.MeshStandardMaterial({color:0x999999}));
+flexWire.position.set(0.15, -0.05, 0);
+flexWire.rotation.z = Math.PI/2;
+sweepGroup.add(flexWire);
+
+// ---- tablet stand next to the hub ----
+const standGroup = new THREE.Group();
+standGroup.position.set(1.15, 0, -0.3);
+scene.add(standGroup);
+
+const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,0.06,24),
+  new THREE.MeshStandardMaterial({color:0x2b271f}));
+standBase.position.y = 0.03;
+standGroup.add(standBase);
+
+const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.55,12),
+  new THREE.MeshStandardMaterial({color:0x3a352c}));
+arm.position.y = 0.33;
+standGroup.add(arm);
+
+const tabletMat = new THREE.MeshStandardMaterial({color:0x161410, roughness:0.2, metalness:0.1});
+const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.34,0.02), tabletMat);
+tablet.position.set(0, 0.68, 0);
+tablet.rotation.x = -0.35;
+standGroup.add(tablet);
+
+const screenMat = new THREE.MeshStandardMaterial({color:0xE8A33D, emissive:0xE8A33D, emissiveIntensity:0.35, roughness:0.4});
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.28), screenMat);
+screen.position.set(0, 0.68, 0.012);
+screen.rotation.x = -0.35;
+standGroup.add(screen);
+
+// ---- text label sprites ----
+function makeLabel(text){
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontSize = 30;
+  ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+  const w = ctx.measureText(text).width + 28;
+  canvas.width = w; canvas.height = 46;
+  ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+  ctx.fillStyle = 'rgba(27,25,22,.88)';
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(0,0,w,46,10) : ctx.rect(0,0,w,46);
+  ctx.fill();
+  ctx.fillStyle = '#F3EEE4';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 14, 25);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({map:tex, depthTest:false});
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(w/220, 46/220, 1);
+  return sprite;
+}
+const labels = [];
+function addLabel(text, pos){
+  const s = makeLabel(text);
+  s.position.copy(pos);
+  scene.add(s);
+  labels.push(s);
+}
+addLabel('Head: Easter-egg half / bauble', new THREE.Vector3(0.9, 0.95, 0));
+addLabel('HC-SR04 (sweeps 0°→350°→0°)', new THREE.Vector3(1.0, 0.78, 0.4));
+addLabel('LED ring on bangle / bottle-cap rim', new THREE.Vector3(0.95, 0.71, 0));
+addLabel('PIR — fixed, wide view (all seats)', new THREE.Vector3(0.0, 0.42, 1.0));
+addLabel('Breadboard + ESP32 (visible)', new THREE.Vector3(0.95, 0.16, 0));
+addLabel('Base: round plastic tub', new THREE.Vector3(1.0, 0.02, 0.55));
+addLabel('Tablet — order screen', new THREE.Vector3(1.15, 1.05, -0.3));
+
+document.getElementById('toggleLabels').onclick = function(){
+  const visible = labels[0].visible;
+  labels.forEach(l=>l.visible = !visible);
+  this.textContent = visible ? 'Show labels' : 'Hide labels';
+};
+
+let sweeping = true;
+document.getElementById('toggleSweep').onclick = function(){
+  sweeping = !sweeping;
+  this.textContent = sweeping ? 'Sweep: ON' : 'Sweep: PARKED';
+  this.classList.toggle('active', sweeping);
+};
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// sweep the head 0°->350°->0°, matching the latest firmware — a near-full
+// rotation each way (never a full continuous 360°, so the 4 wires just
+// twist and untwist each pass instead of needing a slip ring)
+let sweepAngle = 0;
+let sweepDir = 1;
+const maxAngle = THREE.MathUtils.degToRad(175); // ±175° = 350° total sweep
+
+function animate(){
+  requestAnimationFrame(animate);
+  if (sweeping){
+    sweepAngle += sweepDir * 0.02;
+    if (sweepAngle > maxAngle || sweepAngle < -maxAngle) sweepDir *= -1;
+    sweepGroup.rotation.y = sweepAngle;
+  }
+  labels.forEach(l=>l.quaternion.copy(camera.quaternion));
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

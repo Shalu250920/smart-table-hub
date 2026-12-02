@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voltage Divider — How To Build It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1c1a17;--muted:#6b6459;--line:#c9c0ac;--paper:#faf6ec;--accent:#b5541f;--accent2:#2e6b4f;--blue:#2e5f8a;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;padding:28px 32px 60px;max-width:920px;margin-inline:auto;}
+  h1{font-family:'Sora',sans-serif;font-size:23px;margin:0 0 4px;}
+  h2{font-family:'Sora',sans-serif;font-size:17px;margin:34px 0 10px;padding-top:14px;border-top:2px solid var(--ink);}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:13.5px;}
+  .formula{background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:18px 22px;
+    text-align:center;font-family:'JetBrains Mono',monospace;font-size:16px;margin-bottom:20px;}
+  .formula .result{color:var(--accent2);font-weight:700;font-size:19px;margin-top:8px;}
+  .drawing{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:18px;margin-bottom:8px;}
+  .cap{text-align:center;color:var(--muted);font-size:12px;margin:6px 0 26px;}
+  .steps{counter-reset:step;list-style:none;margin:0;padding:0;}
+  .steps li{counter-increment:step;position:relative;padding:14px 0 14px 46px;border-bottom:1px solid var(--line);}
+  .steps li:last-child{border-bottom:none;}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:12px;width:30px;height:30px;
+    background:var(--ink);color:var(--paper);border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:'Sora',sans-serif;font-weight:700;font-size:14px;}
+  .steps b{color:var(--accent);}
+  .warn{background:#f6e2d4;border:1.5px solid var(--accent);border-radius:8px;padding:14px 18px;margin:16px 0 26px;font-size:13.5px;line-height:1.6;}
+  .warn b{color:var(--accent);}
+  .ok{background:#e2f0e6;border:1.5px solid var(--accent2);border-radius:8px;padding:14px 18px;margin:16px 0 26px;font-size:13.5px;line-height:1.6;}
+  .ok b{color:var(--accent2);}
+  code{font-family:'JetBrains Mono',monospace;background:#eee3cc;padding:1px 6px;border-radius:4px;font-size:12px;}
+</style>
+</head>
+<body>
+<h1>Building the ECHO Voltage Divider — Step by Step</h1>
+<p class="sub">This is the one part of the wiring that trips almost everyone up the first time. Two resistors, three connections — here's exactly where each leg goes.</p>
+
+<div class="formula">
+  V<sub>out</sub> = V<sub>in</sub> × R2 / (R1 + R2)
+  <div class="result">5V × 2.2kΩ / (1kΩ + 2.2kΩ) = 3.44V — safe for the ESP32's 3.3V-only pins</div>
+</div>
+
+<div class="ok">
+  <b>Why you need this at all:</b> the HC-SR04's ECHO pin outputs a 5V signal. The ESP32's GPIO pins are only rated
+  for 3.3V — feeding 5V into one directly can damage the pin permanently. Two resistors wired as a
+  <b>"divider"</b> knock that 5V down to a safe 3.44V before it reaches GPIO18. TRIG doesn't need this — it's the
+  ESP32 <i>sending</i> a signal out at 3.3V, which the sensor accepts fine, so only ECHO needs the divider.
+</div>
+
+<h2>How breadboard holes connect (read this first if you're new to breadboards)</h2>
+<div class="drawing">
+<svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg">
+  <rect width="900" height="220" fill="#fff"/>
+  <text x="20" y="30" font-family="Inter" font-size="13" fill="#1c1a17" font-weight="600">Each vertical group of 5 holes is ONE electrical point — plug anything into any of the 5 and they're all connected.</text>
+
+  <!-- draw 6 columns of 5 holes each, groups 2 and 4 highlighted as "connected" example -->
+  <g font-family="JetBrains Mono" font-size="10" fill="#6b6459">
+    <text x="130" y="60" text-anchor="middle">col 10</text>
+    <text x="230" y="60" text-anchor="middle">col 11</text>
+    <text x="330" y="60" text-anchor="middle">col 12</text>
+    <text x="430" y="60" text-anchor="middle">col 13</text>
+    <text x="530" y="60" text-anchor="middle">col 14</text>
+    <text x="630" y="60" text-anchor="middle">col 15</text>
+  </g>
+
+  <g>
+    <!-- highlight box around column 12's 5 holes to show "these are one node" -->
+    <rect x="312" y="68" width="36" height="120" rx="8" fill="#e2f0e6" stroke="#2e6b4f" stroke-width="1.5"/>
+    <text x="330" y="205" text-anchor="middle" font-size="10.5" fill="#2e6b4f" font-family="Inter" font-weight="600">all ONE node</text>
+  </g>
+
+  <g fill="#1c1a17">
+    <!-- rows for each column -->
+    <!-- col10 -->
+    <circle cx="130" cy="80" r="5"/><circle cx="130" cy="105" r="5"/><circle cx="130" cy="130" r="5"/><circle cx="130" cy="155" r="5"/><circle cx="130" cy="180" r="5"/>
+    <!-- col11 -->
+    <circle cx="230" cy="80" r="5"/><circle cx="230" cy="105" r="5"/><circle cx="230" cy="130" r="5"/><circle cx="230" cy="155" r="5"/><circle cx="230" cy="180" r="5"/>
+    <!-- col12 (highlighted) -->
+    <circle cx="330" cy="80" r="5"/><circle cx="330" cy="105" r="5"/><circle cx="330" cy="130" r="5"/><circle cx="330" cy="155" r="5"/><circle cx="330" cy="180" r="5"/>
+    <!-- col13 -->
+    <circle cx="430" cy="80" r="5"/><circle cx="430" cy="105" r="5"/><circle cx="430" cy="130" r="5"/><circle cx="430" cy="155" r="5"/><circle cx="430" cy="180" r="5"/>
+    <!-- col14 -->
+    <circle cx="530" cy="80" r="5"/><circle cx="530" cy="105" r="5"/><circle cx="530" cy="130" r="5"/><circle cx="530" cy="155" r="5"/><circle cx="530" cy="180" r="5"/>
+    <!-- col15 -->
+    <circle cx="630" cy="80" r="5"/><circle cx="630" cy="105" r="5"/><circle cx="630" cy="130" r="5"/><circle cx="630" cy="155" r="5"/><circle cx="630" cy="180" r="5"/>
+  </g>
+
+  <!-- two things plugged into column 12 to demonstrate they connect -->
+  <line x1="330" y1="80" x2="330" y2="40" stroke="#2e6b4f" stroke-width="2.5"/>
+  <circle cx="330" cy="38" r="4" fill="#2e6b4f"/>
+  <text x="330" y="24" text-anchor="middle" font-size="10" fill="#2e6b4f" font-family="Inter">wire A</text>
+  <line x1="330" y1="180" x2="380" y2="200" stroke="#2e6b4f" stroke-width="2.5"/>
+  <circle cx="382" cy="202" r="4" fill="#2e6b4f"/>
+  <text x="400" y="207" font-size="10" fill="#2e6b4f" font-family="Inter">resistor leg</text>
+
+  <text x="900" y="215" text-anchor="end" font-size="10.5" fill="#6b6459" font-family="Inter">Plugging a wire in row 1 and a resistor leg in row 4 of the SAME column still connects them — any hole in the group works.</text>
+</svg>
+</div>
+<p class="cap">Different columns (col 10 vs col 12 vs col 14) are NOT connected to each other unless you bridge them with a wire or a component leg.</p>
+
+<h2>The actual divider — 3 columns, 2 resistors, done</h2>
+<div class="drawing">
+<svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg">
+  <rect width="900" height="320" fill="#fff"/>
+
+  <!-- column groups -->
+  <g font-family="JetBrains Mono" font-size="11" fill="#1c1a17" font-weight="700">
+    <text x="150" y="45" text-anchor="middle">COLUMN A</text>
+    <text x="450" y="45" text-anchor="middle">COLUMN B</text>
+    <text x="750" y="45" text-anchor="middle">COLUMN C</text>
+  </g>
+  <g font-family="Inter" font-size="10" fill="#6b6459">
+    <text x="150" y="60" text-anchor="middle">(any spare column)</text>
+    <text x="450" y="60" text-anchor="middle">(any spare column)</text>
+    <text x="750" y="60" text-anchor="middle">(any spare column)</text>
+  </g>
+
+  <!-- holes for each column group, 5 each -->
+  <g fill="#fff" stroke="#1c1a17" stroke-width="1.5">
+    <rect x="130" y="72" width="40" height="130" rx="8"/>
+    <rect x="430" y="72" width="40" height="130" rx="8" fill="#fdf3e0" stroke="#b5541f"/>
+    <rect x="730" y="72" width="40" height="130" rx="8"/>
+  </g>
+  <g fill="#1c1a17">
+    <circle cx="150" cy="90" r="4"/><circle cx="150" cy="115" r="4"/><circle cx="150" cy="140" r="4"/><circle cx="150" cy="165" r="4"/><circle cx="150" cy="190" r="4"/>
+    <circle cx="450" cy="90" r="4"/><circle cx="450" cy="115" r="4"/><circle cx="450" cy="140" r="4"/><circle cx="450" cy="165" r="4"/><circle cx="450" cy="190" r="4"/>
+    <circle cx="750" cy="90" r="4"/><circle cx="750" cy="115" r="4"/><circle cx="750" cy="140" r="4"/><circle cx="750" cy="165" r="4"/><circle cx="750" cy="190" r="4"/>
+  </g>
+
+  <!-- R1 body between column A and column B -->
+  <g>
+    <line x1="170" y1="115" x2="430" y2="115" stroke="#e8d9a8" stroke-width="14"/>
+    <line x1="170" y1="115" x2="430" y2="115" stroke="#1c1a17" stroke-width="1.5" fill="none"/>
+    <!-- color bands: brown-black-red = 1k -->
+    <rect x="255" y="108" width="8" height="14" fill="#6b3f1d"/>
+    <rect x="270" y="108" width="8" height="14" fill="#1a1a1a"/>
+    <rect x="285" y="108" width="8" height="14" fill="#d13b3b"/>
+    <text x="300" y="102" font-family="Sora" font-size="12" font-weight="700" fill="#1c1a17">R1 = 1kΩ</text>
+    <text x="300" y="140" font-family="Inter" font-size="10" fill="#6b6459">(brown–black–red)</text>
+  </g>
+
+  <!-- R2 body between column B and column C -->
+  <g>
+    <line x1="470" y1="115" x2="730" y2="115" stroke="#e8d9a8" stroke-width="14"/>
+    <line x1="470" y1="115" x2="730" y2="115" stroke="#1c1a17" stroke-width="1.5" fill="none"/>
+    <!-- color bands: red-red-red = 2.2k -->
+    <rect x="555" y="108" width="8" height="14" fill="#d13b3b"/>
+    <rect x="570" y="108" width="8" height="14" fill="#d13b3b"/>
+    <rect x="585" y="108" width="8" height="14" fill="#d13b3b"/>
+    <text x="600" y="102" font-family="Sora" font-size="12" font-weight="700" fill="#1c1a17">R2 = 2.2kΩ</text>
+    <text x="600" y="140" font-family="Inter" font-size="10" fill="#6b6459">(red–red–red)</text>
+  </g>
+
+  <!-- wires in/out -->
+  <path d="M 150 90 L 150 40 L 60 40" stroke="#ffb43f" stroke-width="2.5" fill="none"/>
+  <circle cx="55" cy="40" r="4" fill="#ffb43f"/>
+  <text x="20" y="36" font-family="Inter" font-size="11" fill="#b5541f" text-anchor="start">ECHO</text>
+  <text x="20" y="50" font-family="Inter" font-size="9.5" fill="#6b6459">(from HC-SR04)</text>
+
+  <path d="M 450 90 L 450 260 L 850 260" stroke="#ffd39f" stroke-width="2.5" fill="none"/>
+  <circle cx="855" cy="260" r="4" fill="#ffd39f"/>
+  <text x="860" y="264" font-family="Inter" font-size="11" fill="#b5541f">→ ESP32 GPIO18</text>
+  <text x="450" y="230" text-anchor="middle" font-family="Sora" font-size="11.5" fill="#2e6b4f" font-weight="700">← THIS is the junction —</text>
+  <text x="450" y="245" text-anchor="middle" font-family="Inter" font-size="10" fill="#2e6b4f">the only wire that goes to the ESP32</text>
+
+  <path d="M 750 190 L 750 260 L 850 260" stroke="#8a8378" stroke-width="2.5" fill="none" transform="translate(0,20)"/>
+  <path d="M 750 190 L 750 280" stroke="#8a8378" stroke-width="2.5" fill="none"/>
+  <path d="M 750 280 L 60 280" stroke="#8a8378" stroke-width="2.5" fill="none"/>
+  <circle cx="55" cy="280" r="4" fill="#8a8378"/>
+  <text x="20" y="285" font-family="Inter" font-size="11" fill="#1c1a17">→ GND rail</text>
+
+  <text x="450" y="18" text-anchor="middle" font-family="Sora" font-size="13" font-weight="800" fill="#1c1a17">ECHO IN  →  R1  →  JUNCTION (→ GPIO18)  →  R2  →  GND</text>
+</svg>
+</div>
+<p class="cap">All three columns can be anywhere on your breadboard as long as they're empty — what matters is which column each wire/leg shares, not the exact position.</p>
+
+<h2>Step-by-step</h2>
+<ol class="steps">
+  <li>Pick <b>any 3 spare columns</b> on your breadboard that are next to each other (or even not — doesn't matter, just easier to see). Call them Column A, B, C in your head.</li>
+  <li>Place <b>R1 (1kΩ, bands brown-black-red)</b> so one leg sits in Column A and the other leg sits in Column B — the resistor body physically bridges the two columns.</li>
+  <li>Place <b>R2 (2.2kΩ, bands red-red-red)</b> so one leg sits in Column B (<b>same column as R1's other leg</b>) and the other leg sits in Column C.</li>
+  <li>Run a jumper wire from the HC-SR04's <b>ECHO</b> pin into <b>Column A</b> (any empty hole in that column's group of 5).</li>
+  <li>Run a jumper wire from <b>Column B</b> (any empty hole there) to the ESP32's <b>GPIO18</b>. This is the only wire that touches the ESP32 — it's carrying the already-reduced 3.44V signal.</li>
+  <li>Run a jumper wire from <b>Column C</b> to your breadboard's <b>GND rail</b> (the blue/black strip).</li>
+  <li>Double check: Column A has 2 things in it (ECHO wire + R1 leg). Column B has 3 things in it (R1 leg + R2 leg + wire to GPIO18). Column C has 2 things in it (R2 leg + wire to GND). If any column only has 1 thing plugged in, that leg or wire isn't actually part of the circuit yet.</li>
+</ol>
+
+<div class="warn">
+  <b>The single most common mistake:</b> plugging the ESP32 wire into Column A or Column C instead of the middle
+  (Column B). If you do that, the ESP32 either gets the raw 5V (Column A — can damage the pin) or gets 0V and never
+  reads anything (Column C). The GPIO18 wire must come from the <b>middle column, between the two resistors</b> —
+  that's the whole point of a divider.
+</div>
+
+</body>
+</html>

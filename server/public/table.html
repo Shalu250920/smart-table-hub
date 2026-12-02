@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Smart Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1C1B19; --panel:#232019; --panel-2:#2B271F; --line:#3a352c;
+    --ink:#F3EEE4; --muted:#A69B89;
+    --amber:#E8A33D; --green:#4CAF6D; --blue:#4A8FD1; --red:#D9614C;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:'Inter',sans-serif;overflow:hidden;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .app{height:100vh;display:flex;flex-direction:column;}
+
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:22px 28px;border-bottom:1px solid var(--line);flex-shrink:0;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .ring{width:34px;height:34px;border-radius:50%;position:relative;
+    background:conic-gradient(var(--dot,var(--green)) 0turn, var(--dot,var(--green)) 1turn);
+    box-shadow:0 0 18px var(--dot,var(--green));}
+  .ring::after{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--bg);}
+  .table-id{font-family:'Sora',sans-serif;font-weight:800;font-size:22px;letter-spacing:.5px;}
+  .status-pill{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.08em;
+    text-transform:uppercase;padding:7px 14px;border-radius:999px;background:var(--panel-2);
+    color:var(--dot,var(--green));border:1px solid var(--line);}
+  .clock{color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:13px;}
+
+  main{flex:1;overflow-y:auto;padding:0 28px 28px;}
+  .screen{display:none;height:100%;}
+  .screen.active{display:flex;flex-direction:column;}
+
+  #screen-idle{align-items:center;justify-content:center;text-align:center;gap:18px;}
+  #screen-idle .big{font-family:'Sora',sans-serif;font-weight:700;font-size:34px;color:var(--muted);}
+
+  #screen-welcome{align-items:center;justify-content:center;text-align:center;gap:10px;}
+  #screen-welcome h1{font-family:'Sora',sans-serif;font-size:44px;font-weight:800;margin:0;}
+  #screen-welcome p{color:var(--muted);font-size:17px;margin:0 0 18px;}
+
+  .btn{border:none;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;
+    padding:18px 34px;border-radius:16px;font-size:17px;background:var(--amber);color:#221a0d;
+    transition:transform .12s ease;}
+  .btn:active{transform:scale(.96);}
+  .btn.secondary{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);}
+  .btn.small{padding:10px 16px;font-size:14px;border-radius:12px;}
+  .btn.wide{width:100%;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn.danger{background:var(--red);color:#2a0d08;}
+
+  .tabs{display:flex;gap:8px;padding:18px 0 14px;position:sticky;top:0;background:var(--bg);z-index:2;flex-wrap:wrap;}
+  .tab{padding:10px 18px;border-radius:999px;background:var(--panel);border:1px solid var(--line);
+    color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;}
+  .tab.active{background:var(--amber);color:#221a0d;border-color:var(--amber);}
+  .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .item-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;display:flex;flex-direction:column;gap:10px;}
+  .item-name{font-family:'Sora',sans-serif;font-weight:700;font-size:16px;}
+  .item-price{color:var(--amber);font-family:'JetBrains Mono',monospace;font-weight:700;}
+  .stepper{display:flex;align-items:center;justify-content:space-between;margin-top:auto;}
+  .stepper button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--ink);font-size:18px;cursor:pointer;}
+  .qty{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;}
+
+  .cart-bar{position:sticky;bottom:0;margin-top:16px;background:var(--panel-2);
+    border:1px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;
+    align-items:center;justify-content:space-between;}
+  .cart-bar .total{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:18px;color:var(--amber);}
+
+  #screen-status{padding-top:10px;}
+  .batch{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;}
+  .batch-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .batch-id{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);}
+  .batch-status{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+    padding:4px 10px;border-radius:999px;background:var(--panel-2);}
+  .batch-status.received{color:var(--blue);}
+  .batch-status.preparing{color:var(--amber);}
+  .batch-status.ready{color:var(--amber);}
+  .batch-status.served{color:var(--green);}
+  .batch-status.paid{color:var(--green);}
+  .batch-items{list-style:none;margin:0;padding:0;}
+  .batch-items li{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;
+    border-bottom:1px dashed var(--line);}
+  .batch-items li:last-child{border-bottom:none;}
+  .batch-total{margin-top:10px;font-family:'JetBrains Mono',monospace;font-weight:700;text-align:right;}
+
+  .thankyou{text-align:center;padding:40px 20px;}
+  .thankyou h2{font-family:'Sora',sans-serif;font-size:28px;margin:0 0 8px;}
+
+  .assist-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
+  .assist-btn{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px 16px;text-align:center;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;gap:10px;}
+  .assist-btn .emoji{font-size:30px;}
+  .assist-btn.confirmed{border-color:var(--amber);background:rgba(232,163,61,.08);}
+
+  #screen-feedback{align-items:center;justify-content:center;text-align:center;gap:16px;}
+  .stars{display:flex;gap:8px;font-size:40px;cursor:pointer;}
+  .stars span{opacity:.3;transition:opacity .15s;}
+  .stars span.on{opacity:1;}
+  .yn{display:flex;gap:12px;}
+
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    background:var(--panel-2);border:1px solid var(--amber);color:var(--ink);
+    padding:12px 22px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;
+    transition:opacity .3s;z-index:20;}
+  .toast.show{opacity:1;}
+
+  .topnav{display:flex;gap:10px;padding:16px 0 4px;flex-wrap:wrap;}
+  .demo-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="ring" id="statusRing"></div>
+      <div>
+        <div class="table-id">TABLE <span id="tableNumHeader">—</span></div>
+        <div class="status-pill" id="statusPill">available</div>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div class="clock" id="clock"></div>
+      <div class="clock" id="serverInfo" style="font-size:10px;opacity:.6;"></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- AVAILABLE / IDLE -->
+    <section id="screen-idle" class="screen">
+      <div class="big">This table is available</div>
+      <div class="mono" style="color:var(--muted)">Sensor hub is watching for a guest to sit down.</div>
+      <div class="demo-row">
+        <button class="btn secondary small" onclick="devSit()">🪑 Simulate guest sitting</button>
+      </div>
+    </section>
+
+    <!-- WELCOME -->
+    <section id="screen-welcome" class="screen">
+      <h1>Welcome 👋</h1>
+      <p>We're happy to have you. Take a look at the menu whenever you're ready.</p>
+      <button class="btn" onclick="showScreen('menu')">View Menu &amp; Order</button>
+      <div class="demo-row">
+        <button class="btn ghost small" onclick="devLeave()">🚪 Simulate guest left</button>
+      </div>
+    </section>
+
+    <!-- MENU (new order only — never edits past batches) -->
+    <section id="screen-menu" class="screen">
+      <div class="topnav">
+        <button class="btn ghost small" onclick="goBackFromMenu()">← Back</button>
+        <button class="btn secondary small" onclick="showScreen('assist')">🔔 Need Assistance</button>
+        <button class="btn secondary small" onclick="showScreen('status')">📋 My Orders</button>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="menu-grid" id="menuGrid"></div>
+      <div class="cart-bar">
+        <div>
+          <div style="font-size:13px;color:var(--muted)">New items only (previous orders stay)</div>
+          <div class="total mono" id="cartTotal">₹0</div>
+        </div>
+        <button class="btn" id="placeOrderBtn" onclick="placeOrder()" disabled>Place Order</button>
+      </div>
+    </section>
+
+    <!-- ORDER STATUS (all batches) -->
+    <section id="screen-status" class="screen">
+      <div class="topnav">
+        <button class="btn secondary small" onclick="showScreen('menu')">＋ Add More Items</button>
+        <button class="btn secondary small" onclick="showScreen('assist')">🔔 Assistance</button>
+      </div>
+      <div id="batchesContainer"></div>
+      <div id="thankYouBlock" style="display:none;" class="thankyou">
+        <h2>Bill paid — Thank you! 🙏</h2>
+        <p style="color:var(--muted)">You can still order more if you like, or enjoy your meal.</p>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn secondary wide" onclick="showScreen('menu')">Add More Items</button>
+        <button class="btn wide" onclick="requestBill()">💳 Request Bill</button>
+      </div>
+      <div class="demo-row">
+        <button class="btn ghost small" onclick="devLeave()">🚪 Simulate guest left</button>
+      </div>
+    </section>
+
+    <!-- ASSISTANCE -->
+    <section id="screen-assist" class="screen">
+      <div class="topnav">
+        <button class="btn ghost small" onclick="goBackFromAssist()">← Back</button>
+      </div>
+      <h2 style="font-family:'Sora',sans-serif;">Need Assistance?</h2>
+      <div class="assist-grid" id="assistGrid">
+        <div class="assist-btn" data-type="water" onclick="callAssist('water',this)"><div class="emoji">🥤</div>Need Water</div>
+        <div class="assist-btn" data-type="plates" onclick="callAssist('plates',this)"><div class="emoji">🍽️</div>Extra Plates</div>
+        <div class="assist-btn" data-type="sauces" onclick="callAssist('sauces',this)"><div class="emoji">🧂</div>Sauces</div>
+        <div class="assist-btn" data-type="call_server" onclick="callAssist('call_server',this)"><div class="emoji">👨‍🍳</div>Call Server</div>
+      </div>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section id="screen-feedback" class="screen">
+      <h1 style="font-family:'Sora',sans-serif;">How was everything?</h1>
+      <div class="stars" id="stars">
+        <span data-v="1">★</span><span data-v="2">★</span><span data-v="3">★</span>
+        <span data-v="4">★</span><span data-v="5">★</span>
+      </div>
+      <p style="color:var(--muted)">Was your order delivered on time?</p>
+      <div class="yn">
+        <button class="btn secondary" onclick="submitFeedback(true)">Yes</button>
+        <button class="btn secondary" onclick="submitFeedback(false)">No</button>
+      </div>
+      <button class="btn ghost small" onclick="finishFeedback()" style="margin-top:20px;">Skip</button>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const TABLE_ID = params.get('table') || '1';
+document.getElementById('tableNumHeader').textContent = TABLE_ID;
+
+let MENU = [];
+let cart = {};
+let currentTableState = null;
+let lastKnownStatus = null;
+let starVal = 0;
+let preAssistScreen = 'welcome';
+let preMenuScreen = 'welcome';
+
+const STATUS_COLOR = {
+  available: 'var(--green)', occupied: 'var(--blue)',
+  preparing: 'var(--amber)', ready: 'var(--amber)', needs_cleaning: 'var(--red)'
+};
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name === 'assist') preAssistScreen = document.querySelector('.screen.active')?.id?.replace('screen-','') || 'status';
+  if(name === 'menu') preMenuScreen = 'status';
+}
+
+function goBackFromAssist(){ showScreen(preAssistScreen || 'status'); }
+function goBackFromMenu(){ showScreen(preMenuScreen || 'welcome'); }
+
+async function loadMenu(){
+  const res = await fetch('/api/menu');
+  MENU = await res.json();
+  const cats = [...new Set(MENU.map(m=>m.category))];
+  document.getElementById('tabs').innerHTML = cats.map((c,i)=>
+    `<div class="tab ${i===0?'active':''}" data-cat="${c}" onclick="selectTab('${c}')">${c}</div>`).join('');
+  selectTab(cats[0]);
+}
+
+function selectTab(cat){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.cat===cat));
+  const items = MENU.filter(m=>m.category===cat);
+  document.getElementById('menuGrid').innerHTML = items.map(m=>`
+    <div class="item-card">
+      <div class="item-name">${m.name}</div>
+      <div class="item-price mono">₹${m.price}</div>
+      <div class="stepper">
+        <button onclick="changeQty('${m.id}',-1)">−</button>
+        <span class="qty" id="qty-${m.id}">${cart[m.id]||0}</span>
+        <button onclick="changeQty('${m.id}',1)">+</button>
+      </div>
+    </div>`).join('');
+}
+
+function changeQty(id, delta){
+  cart[id] = Math.max(0, (cart[id]||0)+delta);
+  const el = document.getElementById('qty-'+id);
+  if(el) el.textContent = cart[id];
+  updateCartBar();
+}
+
+function updateCartBar(){
+  let total=0, count=0;
+  for(const id in cart){
+    if(cart[id]>0){
+      const m = MENU.find(x=>x.id===id);
+      if(m){ total += m.price*cart[id]; count += cart[id]; }
+    }
+  }
+  document.getElementById('cartTotal').textContent = '₹'+total;
+  document.getElementById('placeOrderBtn').disabled = count===0;
+}
+
+async function placeOrder(){
+  const items = Object.entries(cart).filter(([,q])=>q>0).map(([id,qty])=>({id,qty}));
+  if(!items.length) return;
+  const res = await fetch(`/api/table/${TABLE_ID}/order`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({items})
+  });
+  const data = await res.json();
+  if(!res.ok){
+    toast(data.error || 'Could not place order');
+    return;
+  }
+  cart = {};
+  updateCartBar();
+  toast('Order sent to kitchen 🍳');
+  showScreen('status');
+  await refresh();
+}
+
+function renderBatches(t){
+  const orders = t.orders || [];
+  const container = document.getElementById('batchesContainer');
+  const thank = document.getElementById('thankYouBlock');
+
+  if(orders.length === 0){
+    container.innerHTML = '<div style="color:var(--muted);padding:20px;text-align:center;">No orders yet. Tap “Add More Items”.</div>';
+    thank.style.display = 'none';
+    return;
+  }
+
+  const allPaid = orders.every(o => o.status === 'paid');
+  thank.style.display = allPaid ? 'block' : 'none';
+
+  container.innerHTML = orders.slice().reverse().map(o => {
+    const itemsHTML = o.items.map(it =>
+      `<li><span>${it.name} × ${it.qty}</span><span class="mono">₹${it.price*it.qty}</span></li>`
+    ).join('');
+    return `<div class="batch">
+      <div class="batch-head">
+        <div class="batch-id">Order #${o.orderId}</div>
+        <div class="batch-status ${o.status}">${o.status}</div>
+      </div>
+      <ul class="batch-items">${itemsHTML}</ul>
+      <div class="batch-total">₹${o.total}${o.paidAt ? ' · Paid' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+async function callAssist(type, el){
+  await fetch(`/api/table/${TABLE_ID}/assistance`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type})
+  });
+  if(el && el.classList) el.classList.add('confirmed');
+  toast('Staff notified ✅');
+}
+
+async function requestBill(){
+  await callAssist('bill', null);
+  toast('Bill requested — a server will bring it shortly');
+}
+
+document.getElementById('stars').addEventListener('click', (e)=>{
+  if(e.target.dataset.v){
+    starVal = Number(e.target.dataset.v);
+    document.querySelectorAll('#stars span').forEach(s=>s.classList.toggle('on', Number(s.dataset.v)<=starVal));
+  }
+});
+function submitFeedback(){ toast('Thanks for your feedback! ⭐'); finishFeedback(); }
+function finishFeedback(){ showScreen('idle'); }
+
+async function devSit(){
+  await fetch(`/api/simulate/table/${TABLE_ID}/occupancy`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({occupied:true})
+  });
+  toast('Simulated: guest sat down');
+  await refresh();
+}
+async function devLeave(){
+  await fetch(`/api/simulate/table/${TABLE_ID}/occupancy`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({occupied:false})
+  });
+  toast('Simulated: guest left');
+  await refresh();
+}
+
+function updateClock(){
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}
+setInterval(updateClock, 1000); updateClock();
+
+async function refresh(){
+  const res = await fetch(`/api/table/${TABLE_ID}`);
+  const t = await res.json();
+  currentTableState = t;
+  document.getElementById('statusPill').textContent = t.status.replace('_',' ');
+  document.documentElement.style.setProperty('--dot', STATUS_COLOR[t.status] || 'var(--green)');
+
+  // Screen routing
+  if(t.status !== lastKnownStatus){
+    if(t.status === 'occupied' && (lastKnownStatus === 'available' || lastKnownStatus === null)){
+      showScreen('welcome');
+    }
+    if(t.status === 'available'){
+      showScreen('idle');
+    }
+    if(t.status === 'needs_cleaning'){
+      // stay on status or go idle-ish; still show paid history if any
+      if(document.getElementById('screen-status').classList.contains('active') === false){
+        // optional: show thank you if paid
+      }
+    }
+    lastKnownStatus = t.status;
+  }
+
+  // Always keep batches visible while seated / after pay
+  if(['occupied','preparing','ready'].includes(t.status) || (t.orders && t.orders.length)){
+    renderBatches(t);
+    // Prefer status screen once any order exists
+    if(t.orders && t.orders.length && document.getElementById('screen-idle').classList.contains('active')){
+      showScreen('status');
+    }
+  }
+}
+
+fetch('/api/server-info').then(r=>r.json()).then(i=>{
+  document.getElementById('serverInfo').textContent = `server ${i.ip}:${i.port}`;
+}).catch(()=>{});
+
+loadMenu();
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

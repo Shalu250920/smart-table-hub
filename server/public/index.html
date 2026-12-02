@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Restaurant — Choose a Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#151412;--panel:#1F1D19;--line:#37332B;--ink:#F3EEE4;--muted:#9C9384;--amber:#E8A33D;}
+  *{box-sizing:border-box;}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;}
+  h1{font-family:'Sora',sans-serif;font-size:26px;margin:0 0 6px;}
+  .sub{color:var(--muted);margin:0 0 34px;font-size:14px;text-align:center;}
+  .banner{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 18px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--amber);
+    margin-bottom:30px;}
+  .cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;max-width:900px;}
+  a.card{width:250px;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:26px 22px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:10px;
+    transition:transform .15s, border-color .15s;}
+  a.card:hover{transform:translateY(-4px);border-color:var(--amber);}
+  .emoji{font-size:34px;}
+  .card-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;}
+  .card-desc{color:var(--muted);font-size:13px;line-height:1.5;}
+  .table-picker{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+  .table-picker a{background:#2B271F;border:1px solid var(--line);color:var(--ink);
+    padding:6px 10px;border-radius:8px;font-size:12px;text-decoration:none;font-family:'JetBrains Mono',monospace;}
+  .table-picker a:hover{border-color:var(--amber);color:var(--amber);}
+  footer{margin-top:40px;color:#6b6459;font-size:12px;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<h1>🍽️ Smart Restaurant System</h1>
+<p class="sub">Open this page on each laptop, then click the screen that laptop should show.</p>
+<div class="banner" id="serverBanner">Detecting server…</div>
+
+<div class="cards">
+  <a class="card" href="/table.html?table=1">
+    <div class="emoji">🪑</div>
+    <div class="card-title">Table Screen</div>
+    <div class="card-desc">Customer-facing tablet: welcome, menu, ordering, live status, assistance.</div>
+    <div class="table-picker">
+      <a href="/table.html?table=1">T1</a><a href="/table.html?table=2">T2</a>
+      <a href="/table.html?table=3">T3</a><a href="/table.html?table=4">T4</a>
+      <a href="/table.html?table=5">T5</a><a href="/table.html?table=6">T6</a>
+      <a href="/table.html?table=7">T7</a><a href="/table.html?table=8">T8</a>
+    </div>
+  </a>
+
+  <a class="card" href="/kitchen.html">
+    <div class="emoji">🍳</div>
+    <div class="card-title">Kitchen Dashboard</div>
+    <div class="card-desc">Incoming orders by table, moved through Received → Preparing → Ready.</div>
+  </a>
+
+  <a class="card" href="/cashier.html">
+    <div class="emoji">🧾</div>
+    <div class="card-title">Cashier / Manager Dashboard</div>
+    <div class="card-desc">Live floor map, assistance requests, and auto-generated bills per table.</div>
+  </a>
+</div>
+
+<footer>All three screens share one live server — refresh any screen any time.</footer>
+
+<script>
+fetch('/api/server-info').then(r=>r.json()).then(info=>{
+  document.getElementById('serverBanner').textContent =
+    `Connected to server at ${info.ip}:${info.port}  —  use this address on the other 2 laptops`;
+}).catch(()=>{
+  document.getElementById('serverBanner').textContent = 'Could not reach server-info endpoint';
+});
+</script>
+</body>
+</html>

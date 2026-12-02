@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cashier / Floor Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#151412; --panel:#1F1D19; --panel-2:#262319; --line:#37332B; --ink:#F3EEE4; --muted:#9C9384;
+    --available:#4CAF6D; --occupied:#4A8FD1; --preparing:#E8A33D; --ready:#E8A33D; --cleaning:#D9614C;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  header{display:flex;justify-content:space-between;align-items:center;padding:20px 30px;border-bottom:1px solid var(--line);}
+  h1{font-family:'Sora',sans-serif;font-size:22px;margin:0;}
+  .clock{color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+  .layout{display:grid;grid-template-columns:1.3fr 1fr;gap:0;height:calc(100vh - 70px);}
+  .floor{padding:26px 30px;overflow-y:auto;border-right:1px solid var(--line);}
+  .side{padding:26px 24px;overflow-y:auto;}
+
+  .legend{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+  .swatch{width:10px;height:10px;border-radius:3px;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;}
+  .table-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+    border-top:4px solid var(--available);position:relative;}
+  .table-card.occupied{border-top-color:var(--occupied);}
+  .table-card.preparing,.table-card.ready{border-top-color:var(--preparing);}
+  .table-card.needs_cleaning{border-top-color:var(--cleaning);}
+  .tc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .tc-num{font-family:'Sora',sans-serif;font-weight:800;font-size:20px;}
+  .tc-status{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+    padding:4px 9px;border-radius:999px;background:var(--panel-2);}
+  .tc-status.available{color:var(--available);} .tc-status.occupied{color:var(--occupied);}
+  .tc-status.preparing,.tc-status.ready{color:var(--preparing);} .tc-status.needs_cleaning{color:var(--cleaning);}
+  .tc-detail{font-size:12px;color:var(--muted);margin-bottom:12px;min-height:16px;}
+  .tc-bill{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;margin-bottom:10px;}
+  .tc-batches{font-size:11px;color:var(--muted);margin-bottom:8px;}
+  .tc-alert{background:rgba(217,97,76,.12);border:1px solid var(--cleaning);color:#F3B4A8;
+    font-size:12px;padding:6px 10px;border-radius:8px;margin-bottom:10px;}
+  .tc-btn{width:100%;border:none;border-radius:10px;padding:9px;font-weight:700;font-size:12.5px;
+    cursor:pointer;font-family:'Sora',sans-serif;background:var(--panel-2);color:var(--ink);
+    border:1px solid var(--line);}
+  .tc-btn.primary{background:var(--available);color:#0e2015;border:none;}
+  .tc-btn.pay{background:var(--occupied);color:#0d1b2a;border:none;margin-bottom:8px;}
+
+  .panel-block{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px;}
+  .panel-title{font-family:'Sora',sans-serif;font-weight:700;font-size:13px;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);margin-bottom:12px;}
+  .assist-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;
+    border-bottom:1px solid var(--line);font-size:13px;}
+  .assist-row:last-child{border-bottom:none;}
+  .assist-type{font-weight:600;text-transform:capitalize;}
+  .assist-mini{border:none;background:var(--available);color:#0e2015;border-radius:8px;
+    padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;}
+  .stat-row{display:flex;justify-content:space-between;padding:9px 0;font-size:13px;border-bottom:1px solid var(--line);}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-val{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--available);}
+  .empty-small{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 0;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 Cashier &amp; Floor Dashboard</h1>
+  <div style="text-align:right;">
+    <div class="clock" id="clock"></div>
+    <div class="clock" id="serverInfo" style="font-size:10px;opacity:.6;"></div>
+  </div>
+</header>
+<div class="layout">
+  <div class="floor">
+    <div class="legend">
+      <div class="legend-item"><div class="swatch" style="background:var(--available)"></div>Available</div>
+      <div class="legend-item"><div class="swatch" style="background:var(--occupied)"></div>Occupied</div>
+      <div class="legend-item"><div class="swatch" style="background:var(--preparing)"></div>Ordering / Preparing</div>
+      <div class="legend-item"><div class="swatch" style="background:var(--cleaning)"></div>Needs Cleaning</div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="side">
+    <div class="panel-block">
+      <div class="panel-title">Today at a glance</div>
+      <div id="stats"></div>
+    </div>
+    <div class="panel-block">
+      <div class="panel-title">🔔 Assistance requests</div>
+      <div id="assistList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }
+setInterval(updateClock,1000); updateClock();
+
+const STATUS_LABEL = {
+  available:'Available', occupied:'Occupied', preparing:'Preparing',
+  ready:'Ready', needs_cleaning:'Needs Cleaning'
+};
+
+function detailFor(t){
+  if(t.status==='available') return 'Ready for next guest';
+  if(t.occupiedAt){
+    const mins = Math.floor((Date.now()-t.occupiedAt)/60000);
+    return `Seated ${mins} min ago`;
+  }
+  return '';
+}
+
+function cardHTML(t){
+  const openAssist = t.assistance.filter(a=>!a.resolvedAt);
+  const alertHTML = openAssist.length
+    ? `<div class="tc-alert">${openAssist.length} open request${openAssist.length>1?'s':''}</div>` : '';
+  const badge = t.isDemo
+    ? `<span style="font-size:9px;background:#2b271f;border:1px solid #37332B;color:#9C9384;padding:2px 7px;border-radius:999px;margin-left:6px;">DEMO</span>`
+    : `<span style="font-size:9px;background:rgba(76,175,109,.15);border:1px solid #4CAF6D;color:#4CAF6D;padding:2px 7px;border-radius:999px;margin-left:6px;">LIVE · ESP32</span>`;
+
+  const unpaid = (t.orders||[]).filter(o=>!o.paidAt);
+  const unpaidTotal = unpaid.reduce((s,o)=>s+o.total,0);
+  const batchCount = (t.orders||[]).length;
+
+  let billHTML = '';
+  let actionsHTML = '';
+  if(unpaid.length){
+    billHTML = `<div class="tc-bill">Open: ₹${unpaidTotal}</div>
+      <div class="tc-batches">${unpaid.length} open batch${unpaid.length>1?'es':''} · ${batchCount} total</div>`;
+    actionsHTML += `<button class="tc-btn pay" onclick="settleBill(${t.id})">💳 Settle Bill (Paid)</button>`;
+  } else if(batchCount){
+    billHTML = `<div class="tc-bill" style="color:var(--available)">All paid</div>`;
+  }
+  if(t.status === 'needs_cleaning'){
+    actionsHTML += `<button class="tc-btn primary" onclick="markCleaned(${t.id})">✓ Mark Cleaned</button>`;
+  }
+  if(t.status === 'available'){
+    actionsHTML += `<button class="tc-btn" disabled style="opacity:.4">No action needed</button>`;
+  }
+
+  return `<div class="table-card ${t.status}">
+    <div class="tc-head">
+      <div class="tc-num">Table ${t.id}${badge}</div>
+      <div class="tc-status ${t.status}">${STATUS_LABEL[t.status]||t.status}</div>
+    </div>
+    <div class="tc-detail">${detailFor(t)}</div>
+    ${alertHTML}
+    ${billHTML}
+    ${actionsHTML}
+  </div>`;
+}
+
+async function settleBill(id){
+  let res = await fetch(`/api/cashier/table/${id}/settle-bill`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({})
+  });
+  let data = await res.json();
+  if(!res.ok && data.error && data.error.includes('still in kitchen')){
+    if(confirm(data.error + '\n\nForce settle anyway?')){
+      res = await fetch(`/api/cashier/table/${id}/settle-bill`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({force:true})
+      });
+      data = await res.json();
+    } else return;
+  }
+  if(!res.ok){ alert(data.error || 'Settle failed'); return; }
+  refresh();
+}
+
+async function markCleaned(id){
+  await fetch(`/api/cashier/table/${id}/mark-cleaned`, {method:'POST'});
+  refresh();
+}
+async function resolveAssist(tableId, reqId){
+  await fetch(`/api/cashier/table/${tableId}/resolve-assistance/${reqId}`, {method:'POST'});
+  refresh();
+}
+
+async function refresh(){
+  const res = await fetch('/api/tables');
+  const tables = await res.json();
+
+  document.getElementById('grid').innerHTML = tables.map(cardHTML).join('');
+
+  const occupiedCount = tables.filter(t=>t.status!=='available').length;
+  const openBills = tables.filter(t=>(t.orders||[]).some(o=>!o.paidAt)).length;
+  const revenueOpen = tables.reduce((s,t)=>s + ((t.orders||[]).filter(o=>!o.paidAt).reduce((a,o)=>a+o.total,0)), 0);
+  const needsCleaning = tables.filter(t=>t.status==='needs_cleaning').length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-row"><span>Tables occupied</span><span class="stat-val">${occupiedCount} / ${tables.length}</span></div>
+    <div class="stat-row"><span>Open bills</span><span class="stat-val">${openBills}</span></div>
+    <div class="stat-row"><span>Open bill total</span><span class="stat-val">₹${revenueOpen}</span></div>
+    <div class="stat-row"><span>Tables needing cleaning</span><span class="stat-val" style="color:var(--cleaning)">${needsCleaning}</span></div>
+  `;
+
+  const rows = [];
+  tables.forEach(t=>{
+    t.assistance.filter(a=>!a.resolvedAt).forEach(a=>{
+      rows.push({tableId:t.id, ...a});
+    });
+  });
+  rows.sort((a,b)=>a.requestedAt-b.requestedAt);
+  document.getElementById('assistList').innerHTML = rows.length
+    ? rows.map(r=>`<div class="assist-row">
+        <span><b>T${r.tableId}</b> — <span class="assist-type">${r.type.replace('_',' ')}</span></span>
+        <button class="assist-mini" onclick="resolveAssist(${r.tableId},${r.id})">Resolve</button>
+      </div>`).join('')
+    : '<div class="empty-small">No open requests</div>';
+}
+
+fetch('/api/server-info').then(r=>r.json()).then(i=>{
+  document.getElementById('serverInfo').textContent = `server ${i.ip}:${i.port}`;
+}).catch(()=>{});
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

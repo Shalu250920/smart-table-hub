@@ -1,0 +1,48 @@
+SMART TABLE HUB — 3-SEAT VERSION (SINGLE-PIR)
+================================================
+1 sweeping ultrasonic sensor (0deg -> 350deg -> 0deg) + 1 shared PIR sensor (fixed, wide/unnarrowed view of all seats)
+
+WHAT'S IN THIS PACKAGE
+-----------------------
+firmware/
+  smart_table_hub.ino
+      The complete ESP32 firmware. Flash this with the Arduino IDE.
+      Edit WIFI_SSID, WIFI_PASSWORD, BACKEND_HOST and TABLE_ID near the
+      top before flashing.
+
+diagrams/
+  Smart_Table_Hub_Wiring_Diagram.html
+      Open in any browser. Full pin-by-pin wiring diagram matching the
+      firmware above (ESP32, HC-SR04, 1x PIR, stepper, LED ring).
+
+  Smart_Table_Hub_3D_Household_Build.html
+      Open in any browser. Interactive 3D preview of the prototype case
+      built from household items (plastic egg/bauble head, bangle-mounted
+      LED ring, plastic tub base). Drag to orbit, scroll to zoom, and use
+      the buttons top-right to toggle labels and the sweep animation.
+
+docs/
+  Smart_Table_Hub_Setup_and_Working_Guide.pdf
+      Everything else in one document:
+        Part 1 - Components to buy, with voltage/current specs
+        Part 2 - Full ESP32 pin connection table
+        Part 3 - Step-by-step build/wiring order
+        Part 4 - How to build the prototype case from household items
+        Part 5 - How the complete system works, including every
+                  scenario the code handles (multi-seat occupancy,
+                  false-trigger protection, demo mode, etc.)
+
+HOW THIS SYSTEM WORKS, IN ONE PARAGRAPH
+-----------------------------------------
+1 shared PIR, fixed and unnarrowed, watches all 3 seats at once and is
+always live. 1 ultrasonic sensor sweeps slowly back and forth across all
+3 seats' directions and refreshes each seat's distance reading as it
+passes. A seat needs BOTH the shared PIR's motion AND its own ultrasonic
+reading to agree before it's marked occupied (avoids false triggers from
+bags/jackets), but once occupied, EITHER signal alone keeps it held
+occupied (so the sweep being "away" at another seat doesn't wrongly clear
+it). Because the PIR is shared, motion at one seat can briefly help hold
+a neighboring occupied seat too — a known trade-off versus 3 independent
+PIRs, and only relevant right at the moment of a guest leaving. The table
+stays OCCUPIED as long as ANY seat is filled, and only flips to
+NEEDS_CLEANING once EVERY seat has been empty for 12 seconds.
