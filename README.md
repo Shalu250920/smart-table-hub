@@ -7,6 +7,8 @@ ESP32 (Arduino C++) · Node.js / Express · HTML/JS dashboards
 
 > **Demo video:** _coming soon_ · **3D build preview:** [open in browser](https://shalu250920.github.io/smart-table-hub/diagrams/Smart_Table_Hub_3D_Household_Build.html)
 
+![Smart Table Hub prototype, labelled 3D render](images/smart_table_hub_labelled.jpg)
+
 ## How it works
 - **One sweeping ultrasonic sensor** (stepper-driven, 0°→350°→0°) refreshes each seat's distance reading as it passes
 - **One shared PIR motion sensor** watches all three seats at once
