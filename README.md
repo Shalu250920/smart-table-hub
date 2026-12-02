@@ -5,9 +5,16 @@ An ESP32 device that sits on a restaurant table, detects which seats are occupie
 **Team project (3 members) by [Sharon L Gerad](https://shalu250920.github.io) and two classmates** · IoT & Embedded Systems course, BSc Data Science, Mount Carmel College, Bengaluru  
 ESP32 (Arduino C++) · Node.js / Express · HTML/JS dashboards
 
-> **Demo video:** _coming soon_ · **3D build preview:** [open in browser](https://shalu250920.github.io/smart-table-hub/diagrams/Smart_Table_Hub_3D_Household_Build.html)
+> **Simulation video:** [watch below](#simulation-demo) · **3D build preview:** [open in browser](https://shalu250920.github.io/smart-table-hub/diagrams/Smart_Table_Hub_3D_Household_Build.html)
 
 ![Smart Table Hub prototype, labelled 3D render](images/smart_table_hub_labelled.jpg)
+
+## Simulation demo
+[![Simulation of how Smart Table Hub works: guest arrives, sensors agree, status light changes](images/smart_table_hub_demo_poster.jpg)](images/smart_table_hub_demo.mp4)
+
+**[▶ Play the 18-second simulation](images/smart_table_hub_demo.mp4)**: the table is free (green); a guest sits and both the motion sensor and the sweeping distance sensor confirm it (blue); the order is cooking (amber); the guest leaves and, after 12 s empty, the table needs cleaning (red), then it's ready again (green).
+
+*This is an animated simulation built from a render of the real prototype, not footage of the device.*
 
 ## Gallery
 | Front | Back |
