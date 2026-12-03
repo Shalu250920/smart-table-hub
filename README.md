@@ -5,7 +5,7 @@ An ESP32 device that sits on a restaurant table, detects which seats are occupie
 **Team project (3 members) by [Sharon L Gerad](https://shalu250920.github.io) and two classmates** · IoT & Embedded Systems course, BSc Data Science, Mount Carmel College, Bengaluru  
 ESP32 (Arduino C++) · Node.js / Express · HTML/JS dashboards
 
-> **Simulation video:** [watch below](#simulation-demo) · **3D build preview:** [open in browser](https://shalu250920.github.io/smart-table-hub/diagrams/Smart_Table_Hub_3D_Household_Build.html)
+> **Simulation video:** [watch below](#simulation-demo)
 
 ![Smart Table Hub prototype, labelled 3D render](images/smart_table_hub_labelled.jpg)
 
@@ -54,7 +54,7 @@ npm start
 |---|---|
 | `firmware/` | ESP32 firmware (`smart_table_hub.ino`) |
 | `server/` | Node.js backend and the three dashboards |
-| `diagrams/` | Interactive wiring diagrams, 3D household-build preview, voltage-divider explainer (open in any browser) |
+| `diagrams/` | Interactive wiring diagrams and voltage-divider explainer (open in any browser) |
 | `docs/` | Full setup and working guide (PDF) |
 | `SETUP_GUIDE.md` | Step-by-step: install tools, flash firmware, wire hardware, run the server |
 
